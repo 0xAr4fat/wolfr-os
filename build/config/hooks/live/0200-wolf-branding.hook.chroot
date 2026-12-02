@@ -7,8 +7,9 @@ set -e
 # KPackageStructure field (Plasma 5 style metadata.metadata is ignored), and
 # the SDDM theme must ship a metadata.desktop so it appears in System Settings.
 # ---------------------------------------------------------------------------
-plasma_pkgs=(/usr/share/plasma/look-and-feel/* /usr/share/plasma/wallpapers/*)
-for pkg in "${plasma_pkgs[@]}"; do
+# Only the packages WOLF ships are inspected; KDE's own themes are left alone.
+for pkg in /usr/share/plasma/look-and-feel/org.wolf.* /usr/share/plasma/wallpapers/org.wolf.*; do
+    [ -d "$pkg" ] || continue
     [ -f "$pkg/metadata.json" ] || continue
     rm -f "$pkg/metadata.metadata"
     if ! grep -q '"KPackageStructure"' "$pkg/metadata.json"; then
@@ -17,13 +18,32 @@ for pkg in "${plasma_pkgs[@]}"; do
 done
 
 # Never ship a damaged KDE metadata file: it must be valid JSON.
-for pkg in /usr/share/plasma/look-and-feel/* /usr/share/plasma/wallpapers/* /usr/share/plasma/desktoptheme/*; do
+for pkg in /usr/share/plasma/look-and-feel/org.wolf.* /usr/share/plasma/wallpapers/org.wolf.*; do
     [ -f "$pkg/metadata.json" ] || continue
     if command -v python3 >/dev/null 2>&1; then
         python3 -c 'import json,sys; json.load(open(sys.argv[1]))' "$pkg/metadata.json" ||
             { echo "WOLF branding: $pkg/metadata.json is not valid JSON" >&2; exit 1; }
     fi
 done
+
+# Every image the themes refer to must actually exist, otherwise the splash,
+# greeter or wallpaper falls back to a blank screen at boot.
+missing=""
+for f in \
+    /usr/share/plymouth/themes/wolf/wolf.plymouth \
+    /usr/share/plymouth/themes/wolf/draw-47.png \
+    /usr/share/plasma/look-and-feel/org.wolf.desktop/contents/splash/wolf-path.json \
+    /usr/share/plasma/look-and-feel/org.wolf.desktop/contents/splash/Splash.qml \
+    /usr/share/plasma/wallpapers/org.wolf.roaring/contents/ui/main.qml \
+    /usr/share/plasma/wallpapers/org.wolf.roaring/contents/ui/images/wolf-path.json \
+    /usr/share/sddm/themes/wolf/Main.qml \
+    /usr/share/grub/themes/wolf/theme.txt ; do
+    [ -e "$f" ] || missing="$missing $f"
+done
+if [ -n "$missing" ]; then
+    echo "WOLF branding: missing theme files:$missing" >&2
+    exit 1
+fi
 
 # SDDM: make sure the WOLF greeter is the active theme.
 install -d -m 0755 /etc/sddm.conf.d
@@ -90,10 +110,10 @@ find /etc/skel -type d -exec chmod 0755 {} + 2>/dev/null || true
 
 
 # Plymouth theme
+# The initramfs is built once, after every branding hook has run - rebuilding
+# it here is slow and runs before /etc/plymouth is final.
 if [ -x /usr/sbin/plymouth-set-default-theme ]; then
-    # -R rebuilds the initramfs so the WOLF splash is actually used early.
-    /usr/sbin/plymouth-set-default-theme -R wolf 2>/dev/null \
-        || /usr/sbin/plymouth-set-default-theme wolf 2>/dev/null || true
+    /usr/sbin/plymouth-set-default-theme wolf 2>/dev/null || true
 fi
 if command -v update-alternatives >/dev/null 2>&1; then
     update-alternatives --install /usr/share/plymouth/themes/default.plymouth default.plymouth \
