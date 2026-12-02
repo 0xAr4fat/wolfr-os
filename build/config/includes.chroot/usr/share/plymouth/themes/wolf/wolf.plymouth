@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=WOLF
+Description=WOLF 1.0.1 animated boot splash
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/wolf
+ScriptFile=/usr/share/plymouth/themes/wolf/wolf.script

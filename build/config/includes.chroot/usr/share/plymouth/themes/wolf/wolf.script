@@ -1,0 +1,166 @@
+# WOLF 1.0.1 boot splash: animated wolf, rotating roar ring and wordmark.
+# Plymouth's script engine is callback driven: all animation happens in the
+# refresh callback, never in a blocking wait loop.
+Window.SetBackgroundTopColor(0.028, 0.032, 0.038);
+Window.SetBackgroundBottomColor(0.008, 0.009, 0.011);
+
+# Full-screen backdrop (scaled to the current framebuffer).
+bg.image = Image("bg.png");
+bg.image = bg.image.Scale(Window.GetWidth(), Window.GetHeight());
+bg.sprite = Sprite(bg.image);
+bg.sprite.SetX(0);
+bg.sprite.SetY(0);
+bg.sprite.SetZ(-1000);
+
+logo.image = Image("logo.png");
+logo.w = Window.GetWidth() * 0.20;
+logo.h = logo.image.GetHeight() * (logo.w / logo.image.GetWidth());
+logo.image = logo.image.Scale(logo.w, logo.h);
+logo.x = (Window.GetWidth() - logo.w) / 2;
+logo.y = Window.GetHeight() * 0.34;
+logo.sprite = Sprite(logo.image);
+logo.sprite.SetX(logo.x);
+logo.sprite.SetY(logo.y);
+logo.sprite.SetZ(10);
+
+# Preload the rotating ring; each frame is a pre-scaled sprite image.
+ring.size = Window.GetWidth() * 0.40;
+ring.images = [
+    Image("ring-00.png").Scale(ring.size, ring.size),
+    Image("ring-01.png").Scale(ring.size, ring.size),
+    Image("ring-02.png").Scale(ring.size, ring.size),
+    Image("ring-03.png").Scale(ring.size, ring.size),
+    Image("ring-04.png").Scale(ring.size, ring.size),
+    Image("ring-05.png").Scale(ring.size, ring.size),
+    Image("ring-06.png").Scale(ring.size, ring.size),
+    Image("ring-07.png").Scale(ring.size, ring.size),
+    Image("ring-08.png").Scale(ring.size, ring.size),
+    Image("ring-09.png").Scale(ring.size, ring.size),
+    Image("ring-10.png").Scale(ring.size, ring.size),
+    Image("ring-11.png").Scale(ring.size, ring.size),
+    Image("ring-12.png").Scale(ring.size, ring.size),
+    Image("ring-13.png").Scale(ring.size, ring.size),
+    Image("ring-14.png").Scale(ring.size, ring.size),
+    Image("ring-15.png").Scale(ring.size, ring.size),
+    Image("ring-16.png").Scale(ring.size, ring.size),
+    Image("ring-17.png").Scale(ring.size, ring.size),
+    Image("ring-18.png").Scale(ring.size, ring.size),
+    Image("ring-19.png").Scale(ring.size, ring.size),
+    Image("ring-20.png").Scale(ring.size, ring.size),
+    Image("ring-21.png").Scale(ring.size, ring.size),
+    Image("ring-22.png").Scale(ring.size, ring.size),
+    Image("ring-23.png").Scale(ring.size, ring.size),
+    Image("ring-24.png").Scale(ring.size, ring.size),
+    Image("ring-25.png").Scale(ring.size, ring.size),
+    Image("ring-26.png").Scale(ring.size, ring.size),
+    Image("ring-27.png").Scale(ring.size, ring.size),
+    Image("ring-28.png").Scale(ring.size, ring.size),
+    Image("ring-29.png").Scale(ring.size, ring.size),
+    Image("ring-30.png").Scale(ring.size, ring.size),
+    Image("ring-31.png").Scale(ring.size, ring.size),
+    Image("ring-32.png").Scale(ring.size, ring.size),
+    Image("ring-33.png").Scale(ring.size, ring.size),
+    Image("ring-34.png").Scale(ring.size, ring.size),
+    Image("ring-35.png").Scale(ring.size, ring.size)
+];
+ring.sprite = Sprite(ring.images[0]);
+ring.sprite.SetX((Window.GetWidth() - ring.size) / 2);
+ring.sprite.SetY(logo.y + logo.h / 2 - ring.size / 2);
+ring.sprite.SetZ(5);
+
+word.image = Image("wordmark.png");
+word.w = Window.GetWidth() * 0.30;
+word.h = word.image.GetHeight() * (word.w / word.image.GetWidth());
+word.image = word.image.Scale(word.w, word.h);
+word.sprite = Sprite(word.image);
+word.sprite.SetX((Window.GetWidth() - word.w) / 2);
+word.sprite.SetY(logo.y + logo.h + Window.GetHeight() * 0.045);
+word.sprite.SetZ(10);
+
+# Password and question prompts are drawn by this theme. Without these
+# callbacks an encrypted root can reach initramfs with a blank screen.
+password.prompt = Sprite();
+password.prompt.SetOpacity(0);
+password.bullets = Sprite();
+password.bullets.SetOpacity(0);
+
+fun password_hide ()
+{
+    password.prompt.SetOpacity(0);
+    password.bullets.SetOpacity(0);
+}
+
+fun password_show (prompt, bullets)
+{
+    password.prompt_image = Image.Text(prompt, 0.94, 0.95, 0.97);
+    password.prompt.SetImage(password.prompt_image);
+    password.prompt.SetX((Window.GetWidth() - password.prompt_image.GetWidth()) / 2);
+    password.prompt.SetY(Window.GetHeight() * 0.78);
+    password.prompt.SetZ(1000);
+    password.prompt.SetOpacity(1);
+
+    dots = "";
+    for (i = 0; i < bullets; i++)
+    {
+        dots = dots + "*";
+    }
+    if (bullets > 0)
+    {
+        password.bullets_image = Image.Text(dots, 0.94, 0.95, 0.97);
+        password.bullets.SetImage(password.bullets_image);
+        password.bullets.SetX((Window.GetWidth() - password.bullets_image.GetWidth()) / 2);
+        password.bullets.SetY(Window.GetHeight() * 0.78 + 34);
+        password.bullets.SetZ(1001);
+        password.bullets.SetOpacity(1);
+    }
+    else
+    {
+        password.bullets.SetOpacity(0);
+    }
+}
+
+fun question_show (question, answer)
+{
+    password.prompt_image = Image.Text(question + " " + answer, 0.94, 0.95, 0.97);
+    password.prompt.SetImage(password.prompt_image);
+    password.prompt.SetX((Window.GetWidth() - password.prompt_image.GetWidth()) / 2);
+    password.prompt.SetY(Window.GetHeight() * 0.78);
+    password.prompt.SetZ(1000);
+    password.prompt.SetOpacity(1);
+    password.bullets.SetOpacity(0);
+}
+
+fun normal_show ()
+{
+    password_hide();
+}
+
+Plymouth.SetDisplayPasswordFunction(password_show);
+Plymouth.SetDisplayQuestionFunction(question_show);
+Plymouth.SetDisplayNormalFunction(normal_show);
+
+frame = 0;
+
+fun refresh ()
+{
+    frame = frame + 1;
+
+    if (frame < 30)
+    {
+        fade = frame / 30.0;
+    }
+    else
+    {
+        fade = 1.0;
+    }
+
+    pulse = 0.90 + 0.10 * Math.Sin(frame / 18.0);
+    logo.sprite.SetOpacity(fade * pulse);
+    word.sprite.SetOpacity(fade * 0.92);
+    ring.sprite.SetOpacity(fade * 0.55);
+
+    idx = Math.Int(frame / 3) % 36;
+    ring.sprite.SetImage(ring.images[idx]);
+}
+
+Plymouth.SetRefreshFunction(refresh);

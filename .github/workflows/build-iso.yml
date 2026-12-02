@@ -1,4 +1,4 @@
-name: Build WOLFR OS ISO
+name: Build WOLF ISO
 
 on:
   workflow_dispatch:
@@ -47,12 +47,12 @@ jobs:
         run: |
           set -eux
           mkdir -p out
-          docker build --pull -t wolfr-build -f buildenv/Dockerfile .
+          docker build --pull -t wolf-build -f buildenv/Dockerfile .
           docker run --privileged --rm \
-            -v "$PWD":/wolfr \
+            -v "$PWD":/wolf \
             -v "$PWD/out":/out \
             -e DEBIAN_FRONTEND=noninteractive \
-            wolfr-build
+            wolf-build
 
       - name: Inspect output
         run: |
@@ -63,7 +63,7 @@ jobs:
       - name: Upload ISO artifact
         uses: actions/upload-artifact@v4
         with:
-          name: wolfr-os-1.0-amd64-iso
+          name: wolf-os-1.0.1-amd64-iso
           path: |
             out/*.iso
             out/*.sha256

@@ -1,0 +1,16 @@
+# WOLF - hardening, audit, malware and update tooling
+nftables
+apparmor
+apparmor-utils
+apparmor-profiles
+apparmor-profiles-extra
+firejail
+unattended-upgrades
+libpam-pwquality
+auditd
+debsecan
+lynis
+rkhunter
+clamav
+clamav-freshclam
+smartmontools

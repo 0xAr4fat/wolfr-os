@@ -1,0 +1,13 @@
+[Desktop Entry]
+Version=1.0.1
+Type=Application
+Name=WOLF Settings
+GenericName=Control Center
+Comment=Manage WOLF firewall, privacy, updates, and appearance
+Exec=/usr/local/bin/wolf-settings
+TryExec=/usr/local/bin/wolf-settings
+Icon=wolf-settings
+Terminal=false
+Categories=Settings;System;Qt;KDE;
+Keywords=settings;control;center;firewall;privacy;updates;wolf;
+StartupNotify=true

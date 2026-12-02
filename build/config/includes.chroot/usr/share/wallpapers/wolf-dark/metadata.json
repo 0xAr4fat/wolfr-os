@@ -1,0 +1,15 @@
+{
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "WOLF Project"
+            }
+        ],
+        "Description": "Deep navy WOLF wallpaper with the wolf mark.",
+        "Id": "wolf-dark",
+        "License": "CC-BY-SA-4.0",
+        "Name": "WOLF Dark"
+    },
+    "X-KDE-WallpaperImage": "contents/images/1920x1080.png",
+    "KPackageStructure": "Plasma/Wallpaper"
+}

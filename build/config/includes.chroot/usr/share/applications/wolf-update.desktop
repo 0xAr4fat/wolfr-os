@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=WOLF Updates
+GenericName=System Updates
+Comment=Check for security updates
+Exec=konsole --hold -e /usr/local/bin/wolf-update check
+Icon=wolf-os
+Terminal=false
+Categories=System;

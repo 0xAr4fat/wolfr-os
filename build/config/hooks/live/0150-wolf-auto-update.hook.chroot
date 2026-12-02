@@ -1,0 +1,25 @@
+#!/bin/bash
+# WOLF: automatic Debian security updates (unattended-upgrades)
+set -e
+systemctl enable apt-daily.timer apt-daily-upgrade.timer 2>/dev/null || true
+# unattended-upgrades.service is a shutdown hook, not the scheduler. Leave it
+# disabled so disabling the timers really stops automatic upgrades.
+systemctl disable unattended-upgrades.service 2>/dev/null || true
+
+# The timers call /usr/lib/apt/apt.systemd.daily, which only performs the
+# unattended upgrade when APT::Periodic::Unattended-Upgrade is enabled.
+# Debian ships 20auto-upgrades, but an image built with --apt-recommends false
+# can omit it; WOLF ships its own policy file instead, so fail the build
+# rather than creating an image whose enabled timers silently do nothing.
+policy=/etc/apt/apt.conf.d/20wolf-auto-upgrades
+if ! grep -qs 'APT::Periodic::Unattended-Upgrade[[:space:]]*"1"' "$policy"; then
+    echo "wolf-auto-update: $policy is missing or does not enable unattended upgrades" >&2
+    exit 1
+fi
+
+# The installed system must be able to reach a security archive. The live
+# build may use only a snapshot mirror, so require either form.
+if ! grep -Rqs 'trixie-security\|security.debian.org' /etc/apt/sources.list /etc/apt/sources.list.d/ 2>/dev/null; then
+    echo 'wolf-auto-update: no Debian security archive is configured' >&2
+    exit 1
+fi

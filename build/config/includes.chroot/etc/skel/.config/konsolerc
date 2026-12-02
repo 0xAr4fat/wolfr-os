@@ -1,2 +1,10 @@
 [Desktop Entry]
-DefaultProfile=WOLFR.profile
+DefaultProfile=WOLF.profile
+
+[KonsoleWindow]
+ShowMenuBarByDefault=false
+ShowWindowTitleOnTitleBar=false
+ThumbnailerHidePreview=false
+
+[MainWindow]
+MenuBar=Disabled

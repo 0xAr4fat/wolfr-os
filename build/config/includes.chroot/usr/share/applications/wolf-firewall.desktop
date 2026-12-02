@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Version=1.0.1
+Name=WOLF Firewall
+GenericName=Network Firewall
+Comment=Choose a default-deny firewall profile for this network
+Exec=/usr/local/bin/wolf-firewall-gui
+Icon=security-high
+Terminal=false
+Categories=System;Security;
+Keywords=firewall;network;privacy;nftables;security;
+StartupNotify=true

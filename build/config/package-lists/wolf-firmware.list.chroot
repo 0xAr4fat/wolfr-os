@@ -1,0 +1,19 @@
+# WOLF - firmware for laptops, desktops, Wi-Fi, audio and GPUs
+firmware-linux
+firmware-linux-nonfree
+firmware-misc-nonfree
+firmware-iwlwifi
+firmware-realtek
+firmware-amd-graphics
+firmware-intel-sound
+firmware-intel-graphics
+firmware-sof-signed
+firmware-atheros
+firmware-brcm80211
+firmware-mediatek
+firmware-ti-connectivity
+firmware-qcom-soc
+firmware-nvidia-gsp
+intel-microcode
+amd64-microcode
+bluez-firmware

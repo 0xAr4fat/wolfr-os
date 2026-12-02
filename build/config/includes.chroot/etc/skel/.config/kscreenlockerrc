@@ -7,5 +7,5 @@ Timeout=5
 WallpaperPlugin=org.kde.image
 
 [Greeter][Wallpaper][org.kde.image][General]
-Image=/usr/share/backgrounds/wolfr-dark.png
-PreviewImage=/usr/share/backgrounds/wolfr-dark.png
+Image=/usr/share/backgrounds/wolf-dark.png
+PreviewImage=/usr/share/backgrounds/wolf-dark.png

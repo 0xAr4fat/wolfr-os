@@ -3,6 +3,7 @@ Enabled=true
 Backend=OpenGL
 OpenGLIsUnsafe=false
 LatencyPolicy=Low
+AnimationSpeed=3
 
 [Plugins]
 blurEnabled=true
@@ -10,5 +11,22 @@ contrastEnabled=true
 slideEnabled=true
 scaleEnabled=true
 fadeEnabled=true
+fadeDesktopEnabled=true
 magiclampEnabled=true
+minimizeanimationEnabled=true
 wobblywindowsEnabled=false
+squashEnabled=true
+[Effect-scale]
+Duration=180
+
+[Effect-fade]
+Duration=140
+
+[Effect-slide]
+Duration=200
+
+[Effect-magiclamp]
+Duration=220
+
+[Effect-overview]
+BorderActivate=9

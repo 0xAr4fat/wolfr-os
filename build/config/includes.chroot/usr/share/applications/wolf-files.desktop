@@ -1,0 +1,16 @@
+[Desktop Entry]
+Version=1.0.1
+Type=Application
+Name=WOLF Files
+GenericName=File Manager
+Comment=Browse, organize, and manage your files
+Exec=dolphin %u
+TryExec=dolphin
+Icon=wolf-files
+Terminal=false
+Categories=Qt;KDE;System;FileManager;Utility;
+Keywords=files;folders;file manager;dolphin;wolf;
+MimeType=inode/directory;
+StartupNotify=true
+StartupWMClass=dolphin
+X-KDE-Protocols=file;ftp;sftp;smb;trash;

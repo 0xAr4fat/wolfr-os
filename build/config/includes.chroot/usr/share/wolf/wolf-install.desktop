@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Version=1.0.1
+Name=Install WOLF
+GenericName=Install WOLF to disk
+Comment=Install WOLF with encrypted disk, strong password and KDE Plasma
+Exec=/usr/local/bin/wolf-install
+Icon=wolf-os
+Terminal=false
+Categories=System;
+Keywords=install;calamares;wolf;disk;encryption;
+StartupNotify=true
+StartupWMClass=calamares

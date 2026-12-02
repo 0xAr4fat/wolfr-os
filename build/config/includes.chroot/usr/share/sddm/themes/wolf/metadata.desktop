@@ -1,0 +1,15 @@
+[SddmGreeterTheme]
+Name=WOLF
+Description=WOLF privacy-first login theme
+Author=WOLF Project
+Copyright=(c) 2026 WOLF Project
+License=GPL-3.0+
+Type=sddm-theme
+Version=1.0.1
+Website=https://wolf-os.org
+Screenshot=background.jpg
+MainScript=Main.qml
+ConfigFile=theme.conf
+Theme-Id=wolf
+Theme-API=2.0
+QtVersion=6

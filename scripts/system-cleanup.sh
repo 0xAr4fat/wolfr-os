@@ -1,5 +1,5 @@
 #!/bin/bash
-# WOLFR OS project helper: system-level cache cleanup (needs sudo)
+# WOLF project helper: system-level cache cleanup (needs sudo)
 # User caches are already cleaned; Android/mobile caches are NOT touched.
 set -e
 sudo apt clean 2>/dev/null || true

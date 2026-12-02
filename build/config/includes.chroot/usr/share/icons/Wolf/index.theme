@@ -1,0 +1,19 @@
+[Icon Theme]
+Name=Wolf
+Comment=Monochrome WOLF icon theme
+Inherits=breeze-dark
+Directories=scalable/apps,scalable/places
+
+[scalable/apps]
+Size=512
+Type=Scalable
+MinSize=16
+MaxSize=512
+Context=Applications
+
+[scalable/places]
+Size=512
+Type=Scalable
+MinSize=16
+MaxSize=512
+Context=Places

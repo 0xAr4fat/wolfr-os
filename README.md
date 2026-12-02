@@ -1,80 +1,96 @@
-# WOLFR OS
+# WOLF 1.0.1
 
-WOLFR OS is a Debian-based, privacy-focused desktop Linux distribution with a KDE Plasma desktop, live boot support, a Calamares installer, and WOLFR-branded tools.
+WOLF is a Debian 13 (trixie) based, privacy-first desktop Linux distribution.
+It ships a KDE Plasma 6 desktop restyled to feel like a modern GNOME-style
+shell, a Calamares installer, live boot, and a single monochrome wolf brand
+mark that is used from GRUB to the login screen and the animated wallpaper.
 
-## Highlights
+## The WOLF look
 
-- **Live boot + installer**: Boot the ISO live, test hardware, then install with Calamares.
-- **KDE Plasma desktop**: WOLFR-dark themed Plasma session with branded wallpaper, SDDM, KSplash, and Plymouth.
-- **WOLFR Terminal**: Branded terminal launcher (Konsole + WOLFR profile), custom prompt, and fastfetch config.
-- **WOLFR Files**: Branded file manager experience built on Dolphin with tuned defaults and user places.
-- **WOLFR Settings**: Lightweight PyQt6 control center for firewall, privacy, updates, appearance, and system tools.
-- **Privacy & security defaults**: nftables firewall profiles, MAC randomization, AppArmor, DNS privacy, and manual updates by default.
-- **WOLFR tools**: `wolfr-firewall`, `wolfr-firewall-gui`, `wolfr-firstboot`, `wolfr-live-test`, `wolfr-sdk`, `wolfr-update`, `wolfr-settings`, `wolfr-terminal`.
+| Where | What you see |
+|---|---|
+| Boot menu (GRUB / isolinux) | Matte black menu, white wolf mark, `WOLF 1.0.1` |
+| Boot splash (Plymouth) | Animated wolf: pulsing mark, rotating roar ring, wordmark, progress |
+| Login (SDDM) | Wolf logo + rotating halo, `WOLF 1.0.1` footer, matte black card |
+| Session splash (KSplash) | Zooming backdrop, spinning ring, tracked `WOLF` wordmark |
+| Desktop | Animated `org.wolf.roaring` wallpaper: breathing wolf, expanding roar rings, embers |
+| Panel | GNOME-style slim top bar (launcher, app menu, tray, clock) + floating bottom dock |
+| Windows | Breeze with full Plasma animations (scale, fade, magic lamp, slide) |
+| Terminal | `WOLF` Konsole profile: JetBrains Mono on `#0B0B0C`, mono prompt, wolf ASCII banner |
+| Files | Dolphin with WOLF title bar, 96 px previews, "Open WOLF Terminal Here" action |
+| Settings | WOLF Settings control center (wolf header, matte black) + themed System Settings |
+| Installer | Calamares with the WOLF welcome, slides and sidebar |
+
+Palette: ink `#08090A`, matte `#0E0F11`, panel `#141518`, white `#F4F6F8`,
+silver `#B9C2CC`, steel `#79828C`, amber `#E3A64B`, danger `#E06C75`.
 
 ## Project layout
 
 ```text
 build/
-  build.sh                  # main ISO build script
+  build.sh                     # ISO build script (live-build)
   config/
-    package-lists/          # chroot package lists
-    hooks/live/             # live-build chroot hooks
-    includes.chroot/        # files copied into the live filesystem
-    bootloaders/            # bootloader config
-docs/
-  LIVE-TEST.md              # live boot and hardware test guide
-src/
-  wolfr-branding/           # branding asset helpers
+    package-lists/             # chroot package lists
+    hooks/live/                # chroot hooks (branding, hardening, Calamares)
+    includes.chroot/           # files copied into the live filesystem
+      usr/share/plasma/look-and-feel/org.wolf.desktop   # L&F, splash, layout
+      usr/share/plasma/wallpapers/org.wolf.roaring      # animated wallpaper
+      usr/share/sddm/themes/wolf                        # login screen
+      usr/share/plymouth/themes/wolf                    # boot splash
+      usr/share/grub/themes/wolf                        # boot menu
+      usr/share/icons/Wolf, usr/share/color-schemes     # icons + colours
+      usr/share/wolf/calamares                          # installer branding
+    bootloaders/               # bootloader templates
+src/wolf-branding/generate-assets.py   # regenerates every PNG/JPG/SVG asset
+logo/wolf-os.svg, logo/wolf-os-white.svg
+docs/                          # build, live-test and CI guides
 ```
 
 ## Build
 
-Build locally on Debian 13 with `sudo ./build.sh`, or run the GitHub Actions
-workflow (`.github/workflows/build-iso.yml`) from the Actions tab. See
-[docs/GITHUB-ACTIONS.md](docs/GITHUB-ACTIONS.md) for details and ISO download
-instructions.
-
-### Local build
-
-
-> Building requires Debian/Ubuntu with live-build and enough disk space (~25 GB free recommended).
-
 ```bash
-cd build
-sudo ./build.sh
+# GitHub Actions: Actions -> "Build WOLF ISO" -> Run workflow
+# or locally on Debian 13:
+sudo ./build/build.sh
 ```
 
-Output ISO is written to `build/out/` (or the path configured by the build script).
+Details: [docs/BUILD.md](docs/BUILD.md),
+[docs/GITHUB-ACTIONS.md](docs/GITHUB-ACTIONS.md),
+[docs/LIVE-TEST.md](docs/LIVE-TEST.md).
 
-## Live boot
+## Branding assets
 
-The ISO boots a live WOLFR session with the `wolfr` user. From the live desktop you can:
+Every bitmap in the tree is generated from `logo/wolf-os-white.svg`:
 
-- Run **WOLFR Live Test** to validate hardware and privacy basics.
-- Launch **Install WOLFR OS** to start the Calamares installer.
-- Use **WOLFR Terminal**, **WOLFR Files**, and **WOLFR Settings**.
+```bash
+python3 src/wolf-branding/generate-assets.py
+```
 
-See [docs/LIVE-TEST.md](docs/LIVE-TEST.md) for details.
+It rewrites the wallpapers, Plymouth frames, SDDM art, GRUB art, KSplash art,
+Calamares slides, the Wolf icon theme and the fastfetch wolf ASCII art.
 
-## Custom components
+## Tools
 
-| Component | Implementation | Notes |
-|---|---|---|
-| WOLFR Terminal | `wolfr-terminal.desktop` + Konsole WOLFR profile + `.bashrc` + fastfetch | Branded terminal experience on top of Konsole |
-| WOLFR Files | `wolfr-files.desktop` + Dolphin defaults + user places | Branded file manager experience on top of Dolphin |
-| WOLFR Settings | `/usr/local/bin/wolfr-settings` (PyQt6) | Control center for firewall/privacy/updates/appearance |
+| Tool | Purpose |
+|---|---|
+| `wolf-terminal` | Konsole with the WOLF profile |
+| `wolf-files` | Dolphin with WOLF defaults |
+| `wolf-settings` | Control center (firewall, privacy, updates, appearance) |
+| `wolf-firewall` / `wolf-firewall-gui` | nftables profiles: home, work, public, paranoid |
+| `wolf-update` | Manual/automatic security updates |
+| `wolf-firstboot` | First-login wizard (installed systems only) |
+| `wolf-live-test` | Read-only live hardware check |
+| `wolf-sdk` | Android SDK manager (emulator blocked by policy) |
+| `wolf-desktop-apply` | Re-applies the WOLF layout/theme on first login |
 
 ## Verification status
 
-In this environment I verified:
-
-- Shell script syntax with `bash -n` on hooks and `wolfr-*` shell tools.
-- Python syntax with `python3 -m py_compile` for `wolfr-settings`.
-- Presence of key live-build, Calamares, theme, and desktop config files.
-
-I could **not** run a full `lb build` or boot the generated ISO in this sandbox. A real build/boot test should be done on a Debian/Ubuntu host with live-build, sudo, and sufficient disk.
+Checked in this environment: shell syntax (`bash -n`), Python syntax
+(`py_compile`), JSON validity, QML lint (`qmllint`), JavaScript syntax, and
+that every generated PNG/JPG loads. A full `lb build` and a real boot test
+still have to happen on the CI runner and on hardware.
 
 ## License
 
-See repository files for licensing details. WOLFR OS components are intended for GPL-compatible distribution unless noted otherwise.
+See repository files for licensing details. WOLF components are intended for
+GPL-compatible distribution unless noted otherwise.

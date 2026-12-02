@@ -1,0 +1,37 @@
+#!/bin/sh
+# WOLF firewall profile picker (KDE native, no Python bindings needed).
+set -u
+
+STATE_FILE="/var/lib/wolf/firewall-profile"
+current="unknown"
+[ -r "$STATE_FILE" ] && current="$(cat "$STATE_FILE")"
+
+on_home="off"; on_work="off"; on_public="off"; on_paranoid="off"
+case "$current" in
+    home) on_home="on" ;;
+    work) on_work="on" ;;
+    public) on_public="on" ;;
+    paranoid) on_paranoid="on" ;;
+esac
+
+choice=$(kdialog --radiolist \
+    $'Default-deny inbound. Choose the network profile:\n\nActive: '"${current}" \
+    "WOLF Firewall" \
+    home "Home — trusted LAN, local discovery packets" "$on_home" \
+    work "Work — office LAN, minimal discovery" "$on_work" \
+    public "Public — cafe/airport, nothing inbound" "$on_public" \
+    paranoid "Paranoid — multicast leaks blocked" "$on_paranoid")
+
+[ -n "$choice" ] || exit 0
+
+if command -v sudo >/dev/null 2>&1 && \
+   sudo -n /usr/local/bin/wolf-firewall status >/dev/null 2>&1; then
+    sudo -n /usr/local/bin/wolf-firewall "$choice"
+else
+    pkexec /usr/local/bin/wolf-firewall "$choice"
+fi
+if [ "$?" -eq 0 ]; then
+    kdialog --title "WOLF Firewall" --passivepopup "Firewall profile applied: ${choice}" 5
+else
+    kdialog --title "WOLF Firewall" --error $'Could not apply the firewall profile.\n\nRun: wolf-firewall '"${choice}"
+fi

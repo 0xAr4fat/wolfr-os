@@ -16,7 +16,7 @@
     },
     "DisableSetDesktopBackground": true,
     "Homepage": {
-      "URL": "file:///usr/share/wolfr/firefox-home/index.html",
+      "URL": "file:///usr/share/wolf/firefox-home/index.html",
       "StartPage": "homepage",
       "Locked": false
     },

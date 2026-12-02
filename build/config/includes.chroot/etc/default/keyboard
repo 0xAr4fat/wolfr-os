@@ -1,4 +1,4 @@
-# WOLFR OS default keyboard; Calamares/live-config can override at install.
+# WOLF default keyboard; Calamares/live-config can override at install.
 XKBMODEL="pc105"
 XKBLAYOUT="us"
 XKBVARIANT=""

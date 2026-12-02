@@ -1,0 +1,427 @@
+#!/usr/bin/env python3
+"""WOLF Settings - lightweight control center for WOLF."""
+import os
+import shutil
+import subprocess
+import sys
+
+from PyQt6.QtCore import Qt, QProcess
+from PyQt6.QtGui import QFont, QIcon
+from PyQt6.QtWidgets import (
+    QApplication, QCheckBox, QComboBox, QFrame, QGridLayout, QGroupBox,
+    QHBoxLayout, QLabel, QMainWindow, QMessageBox, QPushButton,
+    QScrollArea, QSizePolicy, QSpacerItem, QVBoxLayout, QWidget,
+)
+
+APP_NAME = "WOLF Settings 1.0.1"
+ACCENT = "#F4F6F8"
+BG = "#0B0B0C"
+BG2 = "#111214"
+FG = "#F2F4F6"
+MUTED = "#8A939D"
+OK = "#8FA68E"
+WARN = "#E3A64B"
+
+
+def run(cmd, check=False):
+    try:
+        r = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                           text=True, check=check)
+        return r.returncode, r.stdout.strip(), r.stderr.strip()
+    except Exception as e:
+        return 1, "", str(e)
+
+
+def have(cmd):
+    return shutil.which(cmd) is not None
+
+
+class Section(QGroupBox):
+    def __init__(self, title):
+        super().__init__(title)
+        self.setStyleSheet(
+            f"QGroupBox{{font-weight:600;color:{FG};border:1px solid #2A2E34;"
+            f"border-radius:10px;margin-top:12px;padding-top:14px;}}"
+            f"QGroupBox::title{{subcontrol-origin:margin;left:12px;padding:0 4px;}}"
+        )
+        self.v = QVBoxLayout(self)
+        self.v.setSpacing(8)
+
+
+class WolfSettings(QMainWindow):
+    def __init__(self):
+        super().__init__()
+        self.setWindowTitle(APP_NAME)
+        self.setMinimumSize(760, 560)
+        self.resize(860, 620)
+        self._build_ui()
+        self.refresh()
+
+    def _build_ui(self):
+        root = QWidget()
+        self.setCentralWidget(root)
+        outer = QHBoxLayout(root)
+        outer.setContentsMargins(0, 0, 0, 0)
+        outer.setSpacing(0)
+
+        # Sidebar
+        side = QFrame()
+        side.setFixedWidth(210)
+        side.setStyleSheet(f"QFrame{{background:{BG2};border-right:1px solid #263041;}}")
+        sv = QVBoxLayout(side)
+        sv.setContentsMargins(14, 18, 14, 18)
+        sv.setSpacing(6)
+        mark = QLabel()
+        mark.setPixmap(QIcon("/usr/share/icons/hicolor/256x256/apps/wolf-os.png").pixmap(54, 54))
+        mark.setStyleSheet("background:transparent;")
+        sv.addWidget(mark)
+        brand = QLabel("WOLF")
+        brand.setStyleSheet(f"color:{FG};font-size:24px;font-weight:600;letter-spacing:6px;")
+        sv.addWidget(brand)
+        subtitle = QLabel("SETTINGS  ·  1.0.1")
+        subtitle.setStyleSheet(f"color:{MUTED};font-size:10px;letter-spacing:2px;")
+        sv.addWidget(subtitle)
+        sv.addSpacing(16)
+        self.nav_buttons = []
+        for name in ["Overview", "Firewall", "Privacy", "Updates", "Appearance", "About"]:
+            b = QPushButton(name)
+            b.setCheckable(True)
+            b.setCursor(Qt.CursorShape.PointingHandCursor)
+            b.setStyleSheet(self._nav_style(False))
+            b.clicked.connect(lambda _, n=name: self.show_page(n))
+            sv.addWidget(b)
+            self.nav_buttons.append(b)
+        sv.addItem(QSpacerItem(0, 0, QSizePolicy.Policy.Minimum, QSizePolicy.Policy.Expanding))
+        open_sys = QPushButton("Open System Settings")
+        open_sys.setCursor(Qt.CursorShape.PointingHandCursor)
+        open_sys.setStyleSheet(
+            f"QPushButton{{color:{FG};background:#17191D;border:1px solid #30353C;"
+            f"border-radius:8px;padding:8px;}} QPushButton:hover{{background:#202329;}}"
+        )
+        open_sys.clicked.connect(self.open_system_settings)
+        sv.addWidget(open_sys)
+        outer.addWidget(side)
+
+        # Pages
+        self.pages = {}
+        self.page_container = QWidget()
+        self.page_container.setStyleSheet(f"background:{BG};")
+        self.page_layout = QVBoxLayout(self.page_container)
+        self.page_layout.setContentsMargins(24, 24, 24, 24)
+        self.page_layout.setSpacing(14)
+        scroll = QScrollArea()
+        scroll.setWidgetResizable(True)
+        scroll.setFrameShape(QFrame.Shape.NoFrame)
+        scroll.setStyleSheet(f"QScrollArea{{background:{BG};border:none;}}")
+        scroll.setWidget(self.page_container)
+        outer.addWidget(scroll, 1)
+
+        self._build_overview()
+        self._build_firewall()
+        self._build_privacy()
+        self._build_updates()
+        self._build_appearance()
+        self._build_about()
+        self.show_page("Overview")
+
+    def _nav_style(self, active):
+        if active:
+            return (f"QPushButton{{text-align:left;color:#08090A;background:{ACCENT};"
+                    f"border:none;border-radius:8px;padding:10px 12px;font-weight:600;}}")
+        return (f"QPushButton{{text-align:left;color:{MUTED};background:transparent;"
+                f"border:none;border-radius:8px;padding:10px 12px;}}"
+                f"QPushButton:hover{{color:{FG};background:#223044;}}")
+
+    def show_page(self, name):
+        for b in self.nav_buttons:
+            active = b.text() == name
+            b.setChecked(active)
+            b.setStyleSheet(self._nav_style(active))
+        for n, w in self.pages.items():
+            w.setVisible(n == name)
+        if name == "Overview":
+            self.refresh()
+
+    def _add_page(self, name):
+        page = QWidget()
+        page.setStyleSheet(f"color:{FG};")
+        layout = QVBoxLayout(page)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.setSpacing(14)
+        title = QLabel(name)
+        title.setStyleSheet(f"font-size:24px;font-weight:700;color:{FG};")
+        layout.addWidget(title)
+        self.page_layout.addWidget(page)
+        self.pages[name] = page
+        page.setVisible(False)
+        return page, layout
+
+    def _info_label(self, text, muted=False):
+        l = QLabel(text)
+        l.setWordWrap(True)
+        l.setStyleSheet(f"color:{MUTED if muted else FG};font-size:13px;")
+        return l
+
+    def _action_btn(self, text, handler, primary=False):
+        b = QPushButton(text)
+        b.setCursor(Qt.CursorShape.PointingHandCursor)
+        if primary:
+            b.setStyleSheet(f"QPushButton{{background:{ACCENT};color:#08090A;border:none;border-radius:8px;padding:8px 14px;font-weight:600;}} QPushButton:hover{{background:#D7DEE6;}}")
+        else:
+            b.setStyleSheet(f"QPushButton{{background:#223044;color:{FG};border:1px solid #314156;border-radius:8px;padding:8px 14px;}} QPushButton:hover{{background:#2a3a52;}}")
+        b.clicked.connect(handler)
+        return b
+
+    def _build_overview(self):
+        page, layout = self._add_page("Overview")
+        self.overview_info = self._info_label("Loading system information...")
+        info = Section("System")
+        info.v.addWidget(self.overview_info)
+        layout.addWidget(info)
+
+        quick = Section("Quick Actions")
+        row = QHBoxLayout()
+        row.addWidget(self._action_btn("Check for Updates", self.do_update, primary=True))
+        row.addWidget(self._action_btn("Open Firewall", lambda: self.show_page("Firewall")))
+        row.addWidget(self._action_btn("Open System Settings", self.open_system_settings))
+        row.addStretch(1)
+        quick.v.addLayout(row)
+        layout.addWidget(quick)
+
+        status = Section("Security Status")
+        self.overview_status = self._info_label("")
+        status.v.addWidget(self.overview_status)
+        layout.addWidget(status)
+        layout.addStretch(1)
+
+    def _build_firewall(self):
+        page, layout = self._add_page("Firewall")
+        intro = self._info_label("WOLF uses nftables with a default-deny firewall. Pick the profile that matches your network.")
+        layout.addWidget(intro)
+        box = Section("Profile")
+        self.fw_status = self._info_label("Loading...")
+        box.v.addWidget(self.fw_status)
+        row = QHBoxLayout()
+        self.fw_combo = QComboBox()
+        self.fw_combo.addItems(["home", "work", "public", "paranoid"])
+        self.fw_combo.setStyleSheet(f"QComboBox{{background:#223044;color:{FG};border:1px solid #314156;border-radius:6px;padding:6px;}}")
+        row.addWidget(QLabel("Profile:"))
+        row.addWidget(self.fw_combo)
+        row.addWidget(self._action_btn("Apply Profile", self.apply_firewall, primary=True))
+        row.addStretch(1)
+        box.v.addLayout(row)
+        layout.addWidget(box)
+        layout.addStretch(1)
+
+    def _build_privacy(self):
+        page, layout = self._add_page("Privacy")
+        layout.addWidget(self._info_label("Privacy defaults are applied at boot and first login."))
+        box = Section("Status")
+        self.privacy_info = self._info_label("Loading...")
+        box.v.addWidget(self.privacy_info)
+        layout.addWidget(box)
+        layout.addStretch(1)
+
+    def _build_updates(self):
+        page, layout = self._add_page("Updates")
+        layout.addWidget(self._info_label("Automatic updates are disabled by default in WOLF. You control when updates happen."))
+        box = Section("Manual Updates")
+        self.update_info = self._info_label("")
+        box.v.addWidget(self.update_info)
+        row = QHBoxLayout()
+        row.addWidget(self._action_btn("Check && Apply Updates", self.do_update, primary=True))
+        row.addWidget(self._action_btn("Disable Auto-Updates", self.disable_updates))
+        row.addStretch(1)
+        box.v.addLayout(row)
+        layout.addWidget(box)
+        layout.addStretch(1)
+
+    def _build_appearance(self):
+        page, layout = self._add_page("Appearance")
+        layout.addWidget(self._info_label("WOLF uses the KDE Plasma desktop with the WOLF Dark theme by default."))
+        box = Section("Theme")
+        row = QHBoxLayout()
+        row.addWidget(self._action_btn("Open Appearance Settings", lambda: self.open_kcm("kcm_colors")))
+        row.addWidget(self._action_btn("Open Wallpaper Settings", lambda: self.open_kcm("kcm_wallpaper")))
+        row.addWidget(self._action_btn("Open Display Settings", lambda: self.open_kcm("kcm_kscreen")))
+        row.addStretch(1)
+        box.v.addLayout(row)
+        layout.addWidget(box)
+
+        box2 = Section("Desktop Defaults")
+        row2 = QHBoxLayout()
+        row2.addWidget(self._action_btn("Apply WOLF Desktop Defaults", self.apply_desktop_defaults))
+        row2.addStretch(1)
+        box2.v.addLayout(row2)
+        box2.v.addWidget(self._info_label("Applies the WOLF desktop defaults for the current user without overwriting existing customizations where possible.", muted=True))
+        layout.addWidget(box2)
+        layout.addStretch(1)
+
+    def _build_about(self):
+        page, layout = self._add_page("About")
+        box = Section("WOLF")
+        about = QLabel(
+            "<b>WOLF 1.0.1</b><br>"
+            "Debian-based, privacy-focused desktop Linux.<br><br>"
+            "Features: KDE Plasma desktop, nftables firewall profiles, "
+            "MAC randomization, DNS privacy, Flatpak+Flathub, Calamares installer, "
+            "and a WOLF-branded terminal, files, and settings experience.<br><br>"
+            "Project: <a href='https://github.com/0xAr4fat/wolfr-os' style='color:#B9C2CC'>github.com/0xAr4fat/wolfr-os</a>"
+        )
+        about.setTextFormat(Qt.TextFormat.RichText)
+        about.setOpenExternalLinks(True)
+        about.setWordWrap(True)
+        about.setStyleSheet(f"color:{FG};font-size:13px;")
+        box.v.addWidget(about)
+        layout.addWidget(box)
+
+        tools = Section("Tools")
+        row = QHBoxLayout()
+        row.addWidget(self._action_btn("Open WOLF SDK", self.open_sdk))
+        row.addWidget(self._action_btn("Open Firewall Switcher", self.open_firewall_gui))
+        row.addWidget(self._action_btn("Run Live Test", self.run_live_test))
+        row.addStretch(1)
+        tools.v.addLayout(row)
+        layout.addWidget(tools)
+        layout.addStretch(1)
+
+    def refresh(self):
+        # Overview
+        rc, osr, _ = run(["bash", "-c", "source /etc/os-release 2>/dev/null; echo \"${PRETTY_NAME:-WOLF}\""])
+        rc2, kernel, _ = run(["uname", "-r"])
+        rc3, host, _ = run(["hostname"])
+        rc4, up, _ = run(["uptime", "-p"])
+        self.overview_info.setText(
+            f"<b>OS:</b> {osr or 'WOLF'}<br>"
+            f"<b>Kernel:</b> {kernel}<br>"
+            f"<b>Host:</b> {host}<br>"
+            f"<b>Uptime:</b> {up}"
+        )
+
+        # Firewall
+        rc, fw, _ = run(["wolf-firewall", "status"])
+        if rc == 0 and fw:
+            self.fw_status.setText(f"Current status:\n{fw}")
+            for line in fw.splitlines():
+                if line.lower().startswith("current profile:"):
+                    prof = line.split(":", 1)[1].strip().lower()
+                    idx = self.fw_combo.findText(prof)
+                    if idx >= 0:
+                        self.fw_combo.setCurrentIndex(idx)
+        else:
+            self.fw_status.setText("Could not read firewall status. (Try running with appropriate permissions.)")
+
+        mac = "unknown"
+        if os.path.exists("/etc/NetworkManager/conf.d/99-wolf-mac-randomization.conf"):
+            mac = "enabled"
+        firstboot = "done" if os.path.exists("/var/lib/wolf/firstboot-done") else "pending"
+        self.overview_status.setText(
+            f"<b>Firewall:</b> {('active' if rc == 0 else 'unknown')}<br>"
+            f"<b>MAC randomization config:</b> {mac}<br>"
+            f"<b>First-boot wizard:</b> {firstboot}"
+        )
+
+        priv_lines = [
+            f"MAC randomization config: {mac}",
+            f"Firewall status: {'available' if have('wolf-firewall') else 'missing'}",
+            f"First-boot wizard: {firstboot}",
+        ]
+        self.privacy_info.setText("\n".join(priv_lines))
+
+        rc, out, _ = run(["systemctl", "is-enabled", "unattended-upgrades.service"])
+        self.update_info.setText(f"unattended-upgrades.service: {out or 'unknown'}")
+
+    def apply_firewall(self):
+        prof = self.fw_combo.currentText()
+        cmd = ["pkexec", "wolf-firewall", prof] if have("pkexec") else ["sudo", "wolf-firewall", prof]
+        rc, out, err = run(cmd)
+        if rc == 0:
+            QMessageBox.information(self, APP_NAME, f"Firewall profile set to {prof}.\n\n{out}")
+        else:
+            QMessageBox.warning(self, APP_NAME, f"Failed to set firewall profile.\n\n{err or out}")
+        self.refresh()
+
+    def do_update(self):
+        if have("wolf-update"):
+            self._run_terminal(["pkexec", "wolf-update"] if have("pkexec") else ["sudo", "wolf-update"])
+        else:
+            QMessageBox.warning(self, APP_NAME, "wolf-update not found.")
+
+    def disable_updates(self):
+        if have("wolf-updates-disable"):
+            cmd = ["pkexec", "wolf-updates-disable"] if have("pkexec") else ["sudo", "wolf-updates-disable"]
+            rc, out, err = run(cmd)
+            if rc == 0:
+                QMessageBox.information(self, APP_NAME, "Automatic updates disabled.")
+            else:
+                QMessageBox.warning(self, APP_NAME, err or out or "Failed.")
+        self.refresh()
+
+    def apply_desktop_defaults(self):
+        if have("wolf-desktop-apply"):
+            rc, out, err = run(["wolf-desktop-apply"])
+            if rc == 0:
+                QMessageBox.information(self, APP_NAME, "WOLF desktop defaults applied (where applicable).")
+            else:
+                QMessageBox.warning(self, APP_NAME, err or out or "Failed to apply desktop defaults.")
+        else:
+            QMessageBox.warning(self, APP_NAME, "wolf-desktop-apply not found.")
+
+    def open_system_settings(self):
+        self._spawn(["systemsettings"])
+
+    def open_kcm(self, kcm):
+        if have("systemsettings"):
+            self._spawn(["systemsettings", kcm])
+        else:
+            self.open_system_settings()
+
+    def open_sdk(self):
+        self._run_terminal(["wolf-sdk"])
+
+    def open_firewall_gui(self):
+        if have("wolf-firewall-gui"):
+            self._spawn(["wolf-firewall-gui"])
+        else:
+            self.show_page("Firewall")
+
+    def run_live_test(self):
+        if have("wolf-live-test"):
+            self._spawn(["wolf-live-test"])
+
+    def _spawn(self, cmd):
+        try:
+            subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        except Exception as e:
+            QMessageBox.warning(self, APP_NAME, str(e))
+
+    def _run_terminal(self, cmd):
+        quoted = " ".join(subprocess.list2cmdline([c]) if " " in c or not c else c for c in cmd)
+        term_cmds = [
+            ["konsole", "--hold", "-e", "bash", "-lc", quoted],
+            ["x-terminal-emulator", "-e", "bash", "-lc", quoted],
+        ]
+        for tc in term_cmds:
+            if have(tc[0]):
+                self._spawn(tc)
+                return
+        self._spawn(cmd)
+
+
+def main():
+    app = QApplication(sys.argv)
+    app.setApplicationName(APP_NAME)
+    app.setOrganizationName("WOLF")
+    app.setStyleSheet(f"""
+        QWidget {{ background: {BG}; color: {FG}; font-size: 13px; }}
+        QLabel {{ background: transparent; }}
+        QScrollArea {{ background: {BG}; }}
+        QMessageBox {{ background: {BG2}; }}
+    """)
+    w = WolfSettings()
+    w.show()
+    return app.exec()
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

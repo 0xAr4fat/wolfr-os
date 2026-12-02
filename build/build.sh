@@ -1,6 +1,6 @@
 #!/bin/bash
 # ============================================================================
-# WOLFR OS - one-command ISO builder
+# WOLF 1.0.1 - one-command ISO builder
 #
 #   sudo ./build.sh                     build the ISO (needs ~25 GB free)
 #   sudo ./build.sh --workdir /mnt/usb  build on an external drive/partition
@@ -20,7 +20,7 @@ OUTPUT_DIR=""
 DO_CLEAN=0
 NEED_GB=20
 OUTPUT_NEED_GB=5
-ISO_NAME="wolfr-os-1.0-amd64.iso"
+ISO_NAME="wolf-os-1.0.1-amd64.iso"
 
 usage() {
     sed -n '2,12p' "$0"
@@ -41,7 +41,7 @@ parse_args() {
         case "$WORKDIR" in
             /|/home|/root|/usr|/etc|/var|/boot|/tmp|"$HOME"|"$PROJECT_DIR"|"$PROJECT_DIR/build"|"$PROJECT_DIR/build/config")
                 echo "ERROR: refusing unsafe workdir: $WORKDIR" >&2
-                echo "  Choose a dedicated directory, for example /mnt/usb/wolfr-build." >&2
+                echo "  Choose a dedicated directory, for example /mnt/usb/wolf-build." >&2
                 exit 1
                 ;;
         esac
@@ -71,7 +71,7 @@ check_space() {
     if [ "$avail_gib" -lt "$need_gb" ]; then
         echo "ERROR: only ${avail_gib} GiB free for ${label} at $path - needs ~${need_gb} GiB." >&2
         echo "  Options:" >&2
-        echo "   1. use an external drive: sudo $0 --workdir /mnt/usb/wolfr-build --output-dir /mnt/usb/iso" >&2
+        echo "   1. use an external drive: sudo $0 --workdir /mnt/usb/wolf-build --output-dir /mnt/usb/iso" >&2
         echo "   2. free more disk space, then retry" >&2
         exit 1
     fi
@@ -128,9 +128,9 @@ check_host() {
 
 clean_build() {
     if [ -n "$WORKDIR" ]; then
-        if [ ! -f "$WORKDIR/.wolfr-build" ]; then
+        if [ ! -f "$WORKDIR/.wolf-build" ]; then
             echo "ERROR: refusing to delete $WORKDIR" >&2
-            echo "  It is not a WOLFR build directory (missing .wolfr-build marker)." >&2
+            echo "  It is not a WOLF build directory (missing .wolf-build marker)." >&2
             exit 1
         fi
         rm -rf -- "$WORKDIR"
@@ -149,13 +149,13 @@ prepare_workdir() {
     if [ "$(readlink -f "$dir")" = "$(readlink -f "$PROJECT_DIR/build")" ]; then
         return 0
     fi
-    if [ ! -f "$dir/.wolfr-build" ] && [ -n "$(ls -A "$dir" 2>/dev/null)" ]; then
-        echo "ERROR: $dir is not empty and is not a WOLFR build directory." >&2
+    if [ ! -f "$dir/.wolf-build" ] && [ -n "$(ls -A "$dir" 2>/dev/null)" ]; then
+        echo "ERROR: $dir is not empty and is not a WOLF build directory." >&2
         echo "  Use an empty directory or a directory previously created by this script." >&2
         exit 1
     fi
-    : > "$dir/.wolfr-build"
-    echo "==> Copying WOLFR config into $dir/config"
+    : > "$dir/.wolf-build"
+    echo "==> Copying WOLF config into $dir/config"
     rm -rf "$dir/config"
     cp -a "$CONFIG_SRC" "$dir/config"
 }
@@ -172,12 +172,12 @@ configure_live_build() {
         --initsystem systemd \
         --debian-installer none \
         --source false \
-        --image-name "wolfr-os-1.0" \
-        --iso-volume "WOLFR_OS_1.0" \
-        --iso-application "WOLFR OS" \
-        --iso-publisher "WOLFR OS Project; https://wolfr-os.org" \
-        --bootappend-live "boot=live components quiet splash plymouth.enable=1 vt.global_cursor_default=0 apparmor=1 security=apparmor username=wolfr hostname=wolfr user-fullname=WOLFR user-default-groups=audio,cdrom,dip,floppy,video,plugdev,netdev,bluetooth,scanner,sudo" \
-        --bootappend-live-failsafe "boot=live components quiet splash nomodeset plymouth.enable=1 vt.global_cursor_default=0 apparmor=1 security=apparmor username=wolfr hostname=wolfr user-fullname=WOLFR user-default-groups=audio,cdrom,dip,floppy,video,plugdev,netdev,bluetooth,scanner,sudo" \
+        --image-name "wolf-os-1.0.1" \
+        --iso-volume "WOLF_1.0.1" \
+        --iso-application "WOLF 1.0.1" \
+        --iso-publisher "WOLF Project; https://github.com/0xAr4fat/wolfr-os" \
+        --bootappend-live "boot=live components quiet splash plymouth.enable=1 vt.global_cursor_default=0 apparmor=1 security=apparmor username=wolf hostname=wolf user-fullname=WOLF user-default-groups=audio,cdrom,dip,floppy,video,plugdev,netdev,bluetooth,scanner,sudo" \
+        --bootappend-live-failsafe "boot=live components quiet splash nomodeset plymouth.enable=1 vt.global_cursor_default=0 apparmor=1 security=apparmor username=wolf hostname=wolf user-fullname=WOLF user-default-groups=audio,cdrom,dip,floppy,video,plugdev,netdev,bluetooth,scanner,sudo" \
         --apt-recommends false \
         --cache true \
         --chroot-filesystem squashfs
@@ -189,10 +189,10 @@ build_iso() {
     echo "==> Configuring live-build in $dir"
     prepare_workdir "$dir"
     configure_live_build
-    echo "==> Building WOLFR OS (this takes a while)..."
+    echo "==> Building WOLF 1.0.1 (this takes a while)..."
     lb build
     local built=""
-    for candidate in "$dir"/wolfr-os-1.0-amd64.hybrid.iso "$dir"/wolfr-os-1.0-amd64-amd64.hybrid.iso "$dir"/live-image-amd64.hybrid.iso; do
+    for candidate in "$dir"/wolf-os-1.0.1-amd64.hybrid.iso "$dir"/wolf-os-1.0.1-amd64-amd64.hybrid.iso "$dir"/live-image-amd64.hybrid.iso; do
         if [ -f "$candidate" ]; then built="$candidate"; break; fi
     done
     if [ -z "$built" ]; then
@@ -227,7 +227,7 @@ build_iso() {
     trap - EXIT
 
     echo "==============================================================="
-    echo " WOLFR OS ISO: $dest"
+    echo " WOLF ISO: $dest"
     echo " SHA256:       ${dest}.sha256"
     echo "==============================================================="
 }

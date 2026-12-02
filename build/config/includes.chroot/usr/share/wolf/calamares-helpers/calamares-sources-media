@@ -1,0 +1,17 @@
+#!/bin/sh
+# WOLF: the live ISO is installed from the squashfs, not from a local
+# apt pool. Debian's helper bind-mounts the medium and runs `apt-get update`
+# against a repository that is not present on this image. The target already
+# has every package the installer needs, and sources-final writes the real
+# Debian sources before first boot.
+#
+# The live build may still leave a base.list or medium list behind; remove
+# both so the installed system never points apt at the live ISO.
+
+CHROOT=$(mount | grep proc | grep calamares | awk '{print $3}' | sed -e 's#/proc##g')
+[ -n "$CHROOT" ] || exit 0
+
+rm -f "$CHROOT/etc/apt/sources.list.d/base.list"
+rm -f "$CHROOT/etc/apt/sources.list.d/debian-live-media.list"
+
+exit 0

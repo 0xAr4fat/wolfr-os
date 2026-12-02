@@ -1,0 +1,17 @@
+{
+  "KPackageStructure": "Plasma/Wallpaper",
+  "KPlugin": {
+    "Authors": [
+      {
+        "Name": "WOLF Project"
+      }
+    ],
+    "Category": "",
+    "Description": "Animated roaring WOLF wallpaper on matte black.",
+    "Id": "org.wolf.roaring",
+    "License": "GPL-3.0+",
+    "Name": "WOLF Roaring",
+    "Version": "1.0.1",
+    "Website": "https://wolf-os.org"
+  }
+}

@@ -1,0 +1,39 @@
+---
+componentName: wolf
+welcomeStyleCalamares: false
+welcomeExpandingLogo: true
+windowExpanding: normal
+windowSize: 1000px,700px
+windowPlacement: center
+
+strings:
+    productName: WOLF
+    shortProductName: WOLF
+    version: 1.0.1
+    shortVersion: 1.0.1
+    versionedName: WOLF 1.0.1
+    shortVersionedName: WOLF 1.0.1
+    bootloaderEntryName: WOLF
+    productUrl: https://github.com/0xAr4fat/wolfr-os
+    supportUrl: https://github.com/0xAr4fat/wolfr-os/issues
+    knownIssuesUrl: https://github.com/0xAr4fat/wolfr-os/issues
+    releaseNotesUrl: https://github.com/0xAr4fat/wolfr-os/releases
+    donateUrl: https://github.com/0xAr4fat/wolfr-os
+
+sidebar: widget
+navigation: widget
+
+images:
+    productLogo: "logo.png"
+    productIcon: "logo.png"
+    productWelcome: "welcome.png"
+
+slideshow: "show.qml"
+
+style:
+   SidebarBackground: "#08090A"
+   SidebarText: "#8F9AA6"
+   SidebarTextCurrent: "#F4F6F8"
+   SidebarBackgroundCurrent: "#24282E"
+
+slideshowAPI: 2

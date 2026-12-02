@@ -1,0 +1,15 @@
+#!/bin/bash
+# WOLF: KDE Plasma tuning for low RAM + smooth animations
+set -e
+# Baloo indexing off (shipped in /etc/xdg/baloofilerc) — confirm no leftover db service
+systemctl disable baloo 2>/dev/null || true
+# PipeWire audio stack for Plasma: enable per-user socket activation
+systemctl --global enable pipewire.socket pipewire-pulse.socket wireplumber.service 2>/dev/null || true
+# zram is the primary swap: favour compressed RAM, small readahead
+printf '%s\n' "vm.swappiness = 100" "vm.page-cluster = 0" > /etc/sysctl.d/99-wolf-desktop.conf
+# zram-generator configuration is shipped in /etc/systemd/zram-generator.conf
+# Make scrcpy and other GUI apps available through Discover/Flatpak on demand.
+if command -v flatpak >/dev/null 2>&1; then
+    flatpak remote-add --if-not-exists flathub \
+        https://flathub.org/repo/flathub.flatpakrepo >/dev/null 2>&1 || true
+fi

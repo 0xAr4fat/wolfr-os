@@ -1,43 +1,46 @@
 desktop-image: "splash.png"
-desktop-color: "#050a12"
+desktop-color: "#08090A"
 title-text: ""
 
 + image {
     left = 42%
-    top = 6%
-    width = 15%
-    height = 20%
+    top = 5%
+    width = 16%
+    height = 22%
     file = "logo.png"
 }
 
 + label {
     left = 0
-    top = 26%
+    top = 27%
     width = 100%
     align = "center"
-    text = "WOLFR OS"
-    color = "#e8eef5"
+    text = "WOLF"
+    color = "#F4F6F8"
+    font = "Sans Semi-Bold 22"
 }
 
 + label {
     left = 0
-    top = 32%
+    top = 33%
     width = 100%
     align = "center"
-    text = "PRIVATE BY DESIGN"
-    color = "#7fa8c6"
+    text = "1.0.1  ·  PRIVATE BY DESIGN"
+    color = "#8F9AA6"
 }
 
 + boot_menu {
     left = 15%
     width = 70%
     top = 42%
-    height = 34%
-    item_color = "#c8d4e0"
-    selected_item_color = "#ffffff"
+    height = 32%
+    item_color = "#9AA6B2"
+    selected_item_color = "#F4F6F8"
     item_height = 32
     item_padding = 6
     item_spacing = 6
+    item_icon_space = 0
+    item_height = 34
 }
 
 + label {
@@ -45,19 +48,19 @@ title-text: ""
     top = 84%
     width = 100%
     align = "center"
-    text = "Live test — nothing is installed until you launch Install WOLFR OS"
-    color = "#9db4c8"
+    text = "Live test — nothing is installed until you launch Install WOLF"
+    color = "#79828C"
 }
 
 + progress_bar {
     id = "__timeout__"
     left = 15%
-    top = 92%
+    top = 91%
     width = 70%
-    height = 12
-    text_color = "#050a12"
-    fg_color = "#2f6690"
-    bg_color = "#1a2a38"
-    border_color = "#2f6690"
+    height = 10
+    text_color = "#08090A"
+    fg_color = "#F4F6F8"
+    bg_color = "#1A1D21"
+    border_color = "#3A4149"
     text = "Booting in %d seconds"
 }

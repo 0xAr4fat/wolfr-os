@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=WOLF Live Test
+GenericName=Hardware and Privacy Check
+Comment=Check graphics, audio, network, firmware and privacy before installing
+Exec=/usr/local/bin/wolf-live-test
+Icon=wolf-os
+Categories=System;
+Keywords=live;test;hardware;privacy;install;
+Terminal=false
+X-WOLF-Live-Only=true

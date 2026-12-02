@@ -1,21 +1,21 @@
-# WOLFR OS — Full Project Plan
+# WOLF — Full Project Plan
 
 **Debian-based · Privacy-first · Low-RAM · Security-hardened · Full GUI · Android development platform (real devices, no emulator)**
 
 > **Status:** the full build tree is implemented: live/install ISO configuration,
-> WOLFR branding, Plasma defaults, Calamares installer, firewall profiles,
+> WOLF branding, Plasma defaults, Calamares installer, firewall profiles,
 > privacy hardening, PipeWire audio, printing, Android SDK bootstrap and the
 > read-only live test. The ISO itself still has to be compiled on Debian 13
 > (or the Docker/GitHub Actions builder) and hardware-tested.
 >
-> **Not in 1.0:** signed Secure Boot chain, persistent live mode, XFCE/GNOME
+> **Not in 1.0.1:** signed Secure Boot chain, persistent live mode, XFCE/GNOME
 > spins, in-tree `.deb` packages. Those are roadmap items, not shipped claims.
 
 ---
 
 ## 1. Vision
 
-WOLFR OS is a Debian GNU/Linux distribution for people who want:
+WOLF is a Debian GNU/Linux distribution for people who want:
 
 1. **Privacy by default** — nothing phones home, DNS stays local, browsers are hardened, identities are not leaked.
 2. **Low resource usage** — a full modern GUI that idles under ~1 GB RAM and stays fast on old/low-end hardware.
@@ -36,10 +36,10 @@ WOLFR OS is a Debian GNU/Linux distribution for people who want:
 
 ## 2. Brand (DONE)
 
-- [x] `logo/wolfr-os.svg` — the wolf mark, traced from the original artwork, black
+- [x] `logo/wolf-os.svg` — the wolf mark, traced from the original artwork, black
 - [x] `logo/reference.jpg` — source artwork (recovered from Trash)
 - [x] `logo/rebuild.py` — regenerates the SVG from the reference
-- [x] `logo/wolfr-os-white.svg` — mono white variant (dark boot splash)
+- [x] `logo/wolf-os-white.svg` — mono white variant (dark boot splash)
 - [x] PNG exports: 512/256/128/64/48/32/16 px + square app icon (`generate-assets.sh`)
 - [x] Wordmark lockups in GRUB, Plymouth, SDDM, KSplash, Calamares
 
@@ -61,26 +61,26 @@ WOLFR OS is a Debian GNU/Linux distribution for people who want:
 - **Build system layout**
 
 ```
-WOLFR OS/
+WOLF/
 ├── logo/                    # brand assets (done)
 ├── build/
 │   ├── build.sh             # one-command ISO build (supports --workdir)
 │   ├── config/
-│   │   ├── package-lists/   # wolfr-desktop.list, wolfr-security.list,
-│   │   │                    # wolfr-android.list, wolfr-dev.list
+│   │   ├── package-lists/   # wolf-desktop.list, wolf-security.list,
+│   │   │                    # wolf-android.list, wolf-dev.list
 │   │   ├── hooks/           # chroot hooks: hardening, branding, defaults
 │   │   ├── includes.chroot/ # /etc defaults, firewall rules, profiles
 │   │   └── includes.installer/
-│   └── local-repo/          # wolfr-* packages built from src/
+│   └── local-repo/          # wolf-* packages built from src/
 ├── src/
-│   ├── wolfr-firewall/     # nftables profile manager + GUI
-│   ├── wolfr-firstboot/    # onboarding: privacy choices, firewall profile
-│   ├── wolfr-desktop/      # metapackage (ties the system together)
-│   └── wolfr-branding/     # plymouth/grub/lightdm themes, wallpapers
+│   ├── wolf-firewall/     # nftables profile manager + GUI
+│   ├── wolf-firstboot/    # onboarding: privacy choices, firewall profile
+│   ├── wolf-desktop/      # metapackage (ties the system together)
+│   └── wolf-branding/     # plymouth/grub/lightdm themes, wallpapers
 └── PLAN.md
 ```
 
-- **Repos:** base on Debian main only; WOLFR packages in `local-repo` (signed), merged into the ISO.
+- **Repos:** base on Debian main only; WOLF packages in `local-repo` (signed), merged into the ISO.
 - **No non-free firmware question:** include non-free-firmware for Wi-Fi/GPU so hardware just works.
 
 ---
@@ -90,7 +90,7 @@ WOLFR OS/
 - **KDE Plasma 6 (X11 default, Wayland selectable)** — the flagship desktop: modern, polished, deeply customizable.
   - SDDM greeter, branded with the wolf mark
   - **Low-RAM tuning baked in:** Baloo file indexing **off** by default, animation duration reduced, memory-conscious compositing settings
-  - Single panel layout, dark/light WOLFR themes, Kickoff menu preconfigured
+  - Single panel layout, dark/light WOLF themes, Kickoff menu preconfigured
 - **Privacy tuning for Plasma:** tracker/baloo disabled, KDE telemetry (UserFeedback) **off**, no online-accounts integration preinstalled
 - **Core applications** (KDE stack, all configurable):
   - Firefox ESR (hardened — see §5) as default browser (lighter than Konqueror alternatives)
@@ -98,10 +98,10 @@ WOLFR OS/
   - Thunderbird (optional metapackage)
   - LibreOffice (optional metapackage — excluded from base ISO)
 - **Power:** powerdevil + TLP on laptops for battery/thermals.
-- Everything shipped as the `wolfr-desktop` metapackage so updates are atomic.
+- Everything shipped as the `wolf-desktop` metapackage so updates are atomic.
 - **Alternative desktops** (optional metapackages on the same hardened base):
-  - `wolfr-xfce` — XFCE 4 spin for ultra-low-RAM hardware (~450–700 MB idle)
-  - `wolfr-gnome` — GNOME spin for users who prefer it
+  - `wolf-xfce` — XFCE 4 spin for ultra-low-RAM hardware (~450–700 MB idle)
+  - `wolf-gnome` — GNOME spin for users who prefer it
 
 ---
 
@@ -124,11 +124,11 @@ WOLFR OS/
 
 ## 6. Security baseline ("high firewall, high security device")
 
-### Firewall — `wolfr-firewall`
+### Firewall — `wolf-firewall`
 - **nftables**, default-deny inbound, stateful outbound.
-- GUI (`wolfr-firewall-gui`, KDE `kdialog`) + CLI; lives in `src/wolfr-firewall/`.
+- GUI (`wolf-firewall-gui`, KDE `kdialog`) + CLI; lives in `src/wolf-firewall/`.
 - **Profiles:** Home · Work · Public · **Paranoid** (all inbound drop, Samba/discovery off, kill-switch for VPN).
-- Profiles ship in `/usr/share/wolfr/firewall/*.nft`; the active profile is copied to `/etc/nftables.conf` and reloaded atomically with `nft -f`.
+- Profiles ship in `/usr/share/wolf/firewall/*.nft`; the active profile is copied to `/etc/nftables.conf` and reloaded atomically with `nft -f`.
 - IPv6 enabled with the same policy (no accidental dual-stack holes).
 
 ### System hardening
@@ -139,7 +139,7 @@ WOLFR OS/
 - **unattended-upgrades** — Debian security repo only, auto-applied.
 - sshd **not installed** by default; installs only via the dev metapackage, then deny-by-default.
 - Secure Boot is disabled for this unsigned build (`--uefi-secure-boot disable`); a signed shim/kernel chain is future release work.
-- Optional `wolfr-security-tools`: auditd, Lynis, rkhunter, usbguard (device allow-listing).
+- Optional `wolf-security-tools`: auditd, Lynis, rkhunter, usbguard (device allow-listing).
 
 ---
 
@@ -149,14 +149,14 @@ WOLFR OS/
 |---|---|
 | OpenJDK 21 | Debian package |
 | adb + fastboot (platform-tools) | Debian package |
-| Android cmdline-tools + SDK basics | `wolfr-dev-android` metapackage (downloads at install-time, pinned versions) |
+| Android cmdline-tools + SDK basics | `wolf-dev-android` metapackage (downloads at install-time, pinned versions) |
 | Gradle | pinned distribution, configured with the SDK |
 | scrcpy | Flatpak (`com.github.rom1v.scrcpy`) — not a Debian 13 package |
 | udev rules | shipped so any plugged phone is instantly usable |
-| sdkmanager wrapper | `wolfr-sdk` CLI: installs platforms/build-tools **except emulator & system-images** (policy-enforced) |
+| sdkmanager wrapper | `wolf-sdk` CLI: installs platforms/build-tools **except emulator & system-images** (policy-enforced) |
 | Android Studio | optional metapackage, **emulator components stripped by policy** |
 
-**Policy:** the emulator is excluded at every layer — package lists, the `wolfr-sdk` wrapper, and a post-install check. Real-device testing (scrcpy + adb) is the documented path.
+**Policy:** the emulator is excluded at every layer — package lists, the `wolf-sdk` wrapper, and a post-install check. Real-device testing (scrcpy + adb) is the documented path.
 
 ---
 
@@ -164,15 +164,15 @@ WOLFR OS/
 
 | Touchpoint | Asset |
 |---|---|
-| GRUB menu | dark background + wolf mark, WOLFR OS title |
-| Plymouth boot splash | mark fade-in (theme `plymouth-theme-wolfr`) |
+| GRUB menu | dark background + wolf mark, WOLF title |
+| Plymouth boot splash | mark fade-in (theme `plymouth-theme-wolf`) |
 | SDDM greeter | mark + wordmark |
 | Desktop | default wallpapers (dark/light) with subtle mark watermark |
 | Icons | `hicolor` sizes 16–512 |
-| `/etc/os-release` | `NAME="WOLFR OS"`, `ID=wolfr`, `PRETTY_NAME="WOLFR OS 1.0"`, `HOME_URL=` |
+| `/etc/os-release` | `NAME="WOLF"`, `ID=wolf`, `PRETTY_NAME="WOLF 1.0.1"`, `HOME_URL=` |
 | KDE About | logo + version dialog |
 | Firefox | custom start page with the mark |
-| First boot | `wolfr-firstboot` wizard: privacy tour, firewall profile pick, update choice |
+| First boot | `wolf-firstboot` wizard: privacy tour, firewall profile pick, update choice |
 
 ---
 
@@ -201,7 +201,7 @@ WOLFR OS/
 
 ## 11. Release process
 
-1. `build.sh` → `wolfr-os-<ver>-amd64.iso`
+1. `build.sh` → `wolf-os-<ver>-amd64.iso`
 2. SHA256SUMS + GPG-signed release notes
 3. Changelog generated from git tags
 4. Targets: GitHub Releases first, mirrors later
@@ -218,9 +218,9 @@ WOLFR OS/
 | 3 | Privacy layer + firewall manager | done |
 | 4 | Security baseline (LUKS/AppArmor/sysctls/firejail) | done |
 | 5 | Android dev platform (no-emulator policy) | done |
-| 6 | Full branding pass (GRUB/Plymouth/SDDM/KSplash) | done |
+| 6 | Full branding pass (GRUB/Plymouth/SDDM/KSplash/wallpaper/panel/terminal/files/settings) | done for 1.0.1 |
 | 7 | Calamares + firstboot wizard + live test | done |
-| 8 | WOLFR OS 1.0 release | ISO build + hardware QA pending |
+| 8 | WOLF 1.0.1 release | code complete; ISO build by CI, hardware QA pending |
 
 ---
 

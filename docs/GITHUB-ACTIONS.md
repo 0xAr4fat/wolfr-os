@@ -1,4 +1,4 @@
-# Building the WOLFR OS ISO with GitHub Actions
+# Building the WOLF ISO with GitHub Actions
 
 The repository ships a GitHub Actions workflow that builds the ISO on a Debian 13
 container running on an Ubuntu runner. No local Debian host is required.
@@ -8,14 +8,14 @@ Workflow: [`.github/workflows/build-iso.yml`](../.github/workflows/build-iso.yml
 ## Trigger a build
 
 1. Open the **Actions** tab of the repository.
-2. Select **Build WOLFR OS ISO** in the left sidebar.
+2. Select **Build WOLF ISO** in the left sidebar.
 3. Click **Run workflow**, choose the `main` branch, and confirm.
 
 Tags matching `v*` also start a build automatically:
 
 ```bash
-git tag v1.0.0
-git push origin v1.0.0
+git tag v1.0.1
+git push origin v1.0.1
 ```
 
 ## What the workflow does
@@ -26,22 +26,22 @@ git push origin v1.0.0
    `debootstrap`, syslinux, GRUB, `xorriso`, `squashfs-tools`, etc.
 3. Runs `build/build.sh --workdir /build-wd --output-dir /out` inside a
    privileged container, so `debootstrap`, `chroot` and loop devices work.
-4. Uploads `wolfr-os-1.0-amd64.iso` and its `.sha256` as the
-   `wolfr-os-1.0-amd64-iso` artifact (7-day retention).
+4. Uploads `wolf-os-1.0.1-amd64.iso` and its `.sha256` as the
+   `wolf-os-1.0.1-amd64-iso` artifact (7-day retention).
 
 ## Download the ISO
 
 ### Web UI
 
 Open the finished run, scroll to **Artifacts**, and download
-`wolfr-os-1.0-amd64-iso.zip`.
+`wolf-os-1.0.1-amd64-iso.zip`.
 
 ### GitHub CLI
 
 ```bash
 gh run list --workflow=build-iso.yml --limit=1
-gh run download <run-id> -n wolfr-os-1.0-amd64-iso -D ./out
-cd out && sha256sum -c wolfr-os-1.0-amd64.iso.sha256
+gh run download <run-id> -n wolf-os-1.0.1-amd64-iso -D ./out
+cd out && sha256sum -c wolf-os-1.0.1-amd64.iso.sha256
 ```
 
 ## Notes and limits

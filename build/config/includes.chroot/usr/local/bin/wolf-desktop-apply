@@ -1,0 +1,46 @@
+#!/bin/bash
+# Apply WOLF 1.0.1 desktop defaults once per user: look-and-feel, matte
+# colour scheme, Wolf icons, top bar + dock layout and animated wallpaper.
+# Safe to re-run; after the first success it leaves the user's choices alone.
+set -u
+
+cfg="${XDG_CONFIG_HOME:-$HOME/.config}"
+marker="$cfg/wolf-desktop-applied"
+[ -f "$marker" ] && exit 0
+
+applied=1
+
+if command -v plasma-apply-lookandfeel >/dev/null 2>&1; then
+    plasma-apply-lookandfeel -a org.wolf.desktop >/dev/null 2>&1 || applied=0
+fi
+if command -v plasma-apply-colorscheme >/dev/null 2>&1; then
+    plasma-apply-colorscheme "WOLF Dark" >/dev/null 2>&1 || true
+fi
+
+kw=""
+for c in kwriteconfig6 kwriteconfig5; do
+    command -v "$c" >/dev/null 2>&1 && { kw="$c"; break; }
+done
+if [ -n "$kw" ]; then
+    "$kw" --file kdeglobals --group Icons --key Theme Wolf >/dev/null 2>&1 || true
+    "$kw" --file kdeglobals --group KDE --key LookAndFeelPackage org.wolf.desktop >/dev/null 2>&1 || true
+    "$kw" --file kdeglobals --group General --key ColorScheme "WOLF Dark" >/dev/null 2>&1 || true
+    "$kw" --file kdeglobals --group KDE --key SingleClick false >/dev/null 2>&1 || true
+    "$kw" --file ksplashrc --group KSplash --key Theme org.wolf.desktop >/dev/null 2>&1 || true
+fi
+
+# Rebuild the GNOME-style panels and install the animated wallpaper through
+# Plasma's own scripting interface (works without restarting plasmashell).
+layout=/usr/share/plasma/look-and-feel/org.wolf.desktop/contents/layouts/org.kde.plasma.desktop-layout.js
+qdbus=""
+for c in qdbus6 qdbus; do
+    command -v "$c" >/dev/null 2>&1 && { qdbus="$c"; break; }
+done
+if [ -n "$qdbus" ] && [ -r "$layout" ] && pgrep -x plasmashell >/dev/null 2>&1; then
+    "$qdbus" org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript "$(cat "$layout")" >/dev/null 2>&1 || true
+fi
+
+if [ "$applied" -eq 1 ]; then
+    mkdir -p "${marker%/*}" 2>/dev/null || true
+    : > "$marker" 2>/dev/null || true
+fi

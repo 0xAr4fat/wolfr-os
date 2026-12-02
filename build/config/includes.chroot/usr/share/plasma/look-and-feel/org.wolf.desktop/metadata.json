@@ -1,0 +1,17 @@
+{
+  "KPackageStructure": "Plasma/LookAndFeel",
+  "KPlugin": {
+    "Authors": [
+      {
+        "Name": "WOLF Project"
+      }
+    ],
+    "Category": "",
+    "Description": "WOLF 1.0.1: matte-black Plasma 6 desktop with animated wolf branding, top bar and dock.",
+    "Id": "org.wolf.desktop",
+    "License": "GPL-3.0+",
+    "Name": "WOLF",
+    "Version": "1.0.1",
+    "Website": "https://wolf-os.org"
+  }
+}

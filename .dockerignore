@@ -6,8 +6,8 @@ scripts
 logo/__pycache__
 **/__pycache__
 *.pyc
-wolfr-os-*.iso
-wolfr-os-*.iso.sha256
+wolf-os-*.iso
+wolf-os-*.iso.sha256
 build/image
 build/chroot
 build/binary

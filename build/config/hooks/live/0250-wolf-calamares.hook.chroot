@@ -1,0 +1,40 @@
+#!/bin/bash
+# WOLF 1.0.1: configure Calamares for live ISO installs
+set -e
+
+mkdir -p /etc/calamares/branding /etc/calamares/modules
+
+# Authoritative WOLF install config. Remove any calamares-settings-debian
+# leftovers first so stale Debian branding/modules cannot leak through.
+rm -rf /etc/calamares/branding/debian
+rm -f /etc/calamares/settings.conf
+rm -f /etc/calamares/modules/*
+
+cp -a /usr/share/wolf/calamares/branding/wolf /etc/calamares/branding/
+install -Dm0644 /usr/share/wolf/calamares/settings.conf /etc/calamares/settings.conf
+cp -a /usr/share/wolf/calamares/modules/. /etc/calamares/modules/
+
+# Install our branded desktop launcher (do NOT fall back to stock calamares.desktop,
+# which may carry Debian branding).
+install -Dm0644 /usr/share/wolf/wolf-install.desktop /usr/share/applications/wolf-install.desktop
+
+# Ship the WOLF-specific Calamares helpers (bootloader/sources-media shims).
+if [ -d /usr/share/wolf/calamares-helpers ]; then
+    install -d -m 0755 /usr/lib/calamares/modules
+    for helper in /usr/share/wolf/calamares-helpers/*; do
+        [ -f "$helper" ] || continue
+        install -m 0755 "$helper" "/usr/lib/calamares/modules/${helper##*/}"
+    done
+fi
+
+# Hide the stock Calamares launcher to avoid duplicate/confusing entries.
+if [ -f /usr/share/applications/calamares.desktop ]; then
+    sed -i 's/^NoDisplay=.*/NoDisplay=true/; t; $aNoDisplay=true' /usr/share/applications/calamares.desktop || true
+fi
+
+chmod 0755 /usr/local/bin/wolf-install
+chmod 0755 /usr/local/bin/wolf-live-test
+chmod 0644 /etc/calamares/settings.conf
+chmod 0644 /etc/calamares/modules/*.conf 2>/dev/null || true
+
+exit 0

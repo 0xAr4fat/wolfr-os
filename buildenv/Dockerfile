@@ -1,7 +1,7 @@
-# WOLFR OS build environment — Debian 13 + live-build
+# WOLF build environment — Debian 13 + live-build
 # usage:
-#   docker build -t wolfr-build -f buildenv/Dockerfile .
-#   docker run --privileged --rm -v "$PWD":/wolfr -v iso-out:/out wolfr-build
+#   docker build -t wolf-build -f buildenv/Dockerfile .
+#   docker run --privileged --rm -v "$PWD":/wolf -v iso-out:/out wolf-build
 FROM debian:trixie
 
 RUN apt-get update && \
@@ -13,8 +13,8 @@ RUN apt-get update && \
         rsync parted gdisk zstd xz-utils file wget curl && \
     apt-get clean && rm -rf /var/lib/apt/lists/*
 
-COPY . /wolfr
-WORKDIR /wolfr
+COPY . /wolf
+WORKDIR /wolf
 
 VOLUME /out
 CMD ["bash", "-c", "build/build.sh --workdir /build-wd --output-dir /out"]

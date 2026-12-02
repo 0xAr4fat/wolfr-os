@@ -1,0 +1,7 @@
+# /etc/initramfs-tools/modules - WOLF 1.0.1
+# Frame-buffer early in boot so the animated Plymouth splash reaches the
+# panel before the KMS driver takes over.
+simplefb
+drm
+drm_kms_helper
+fb

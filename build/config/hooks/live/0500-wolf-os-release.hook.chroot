@@ -1,0 +1,46 @@
+#!/bin/bash
+# WOLF 1.0.1: identity
+set -e
+
+# /etc/os-release is normally a symlink to /usr/lib/os-release on Debian.
+# Replace it with a regular file so this branding survives package upgrades
+# and so the two copies cannot diverge.
+rm -f /etc/os-release
+cat > /etc/os-release <<'OSR'
+NAME="WOLF"
+PRETTY_NAME="WOLF 1.0.1"
+VERSION="1.0.1"
+VERSION_ID="1.0.1"
+VERSION_CODENAME=trixie
+ID=wolf
+ID_LIKE=debian
+ANSI_COLOR="0;37"
+HOME_URL="https://github.com/0xAr4fat/wolfr-os"
+DOCUMENTATION_URL="https://github.com/0xAr4fat/wolfr-os/blob/main/docs/BUILD.md"
+SUPPORT_URL="https://github.com/0xAr4fat/wolfr-os/issues"
+BUG_REPORT_URL="https://github.com/0xAr4fat/wolfr-os/issues"
+LOGO=wolf-os
+DEBIAN_CODENAME=trixie
+OSR
+chmod 0644 /etc/os-release
+
+rm -f /usr/lib/os-release
+install -m 0644 /etc/os-release /usr/lib/os-release
+
+cat > /etc/lsb-release <<'LSB'
+DISTRIB_ID=WOLF
+DISTRIB_RELEASE=1.0.1
+DISTRIB_CODENAME=trixie
+DISTRIB_DESCRIPTION="WOLF 1.0.1"
+LSB
+chmod 0644 /etc/lsb-release
+
+cat > /etc/issue <<'ISSUE'
+WOLF 1.0.1
+\l
+
+Privacy by design. Type your username and password to sign in.
+ISSUE
+chmod 0644 /etc/issue
+
+exit 0

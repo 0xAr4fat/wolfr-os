@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=WOLF First Boot Setup
+Exec=/usr/local/bin/wolf-firstboot
+Icon=wolf-os
+Terminal=false
+NoDisplay=true
+OnlyShowIn=KDE;
+X-KDE-autostart-after=panel

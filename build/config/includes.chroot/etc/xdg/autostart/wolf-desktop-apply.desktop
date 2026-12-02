@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=WOLF Desktop Defaults
+Comment=Apply WOLF desktop defaults once per user
+Exec=/usr/local/bin/wolf-desktop-apply
+Icon=wolf-os
+Terminal=false
+OnlyShowIn=KDE;
+X-KDE-autostart-phase=1
+X-KDE-StartupNotify=false
+NoDisplay=true

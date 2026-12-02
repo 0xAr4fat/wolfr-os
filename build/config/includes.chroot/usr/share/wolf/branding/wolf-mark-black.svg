@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- WOLF 1.0.1 brand mark: geometric wolf head, single colour, transparent -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <title>WOLF</title>
+  <path fill="#000000" fill-rule="evenodd" stroke="none" d="M 256 86 L 168 24 L 146 152 L 84 196 L 104 282 L 158 318 L 188 392 L 256 474 L 324 392 L 354 318 L 408 282 L 428 196 L 366 152 L 344 24 Z M 204 136 L 184 70 L 228 128 Z M 308 136 L 328 70 L 284 128 Z M 146 238 L 216 258 L 206 292 L 138 268 Z M 366 238 L 296 258 L 306 292 L 374 268 Z M 242 348 L 270 348 L 256 366 Z M 244 386 L 268 386 L 256 414 Z"/>
+</svg>

@@ -1,0 +1,15 @@
+{
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "WOLF Project"
+            }
+        ],
+        "Description": "Light WOLF wallpaper with the wolf mark.",
+        "Id": "wolf-light",
+        "License": "CC-BY-SA-4.0",
+        "Name": "WOLF Light"
+    },
+    "X-KDE-WallpaperImage": "contents/images/1920x1080.png",
+    "KPackageStructure": "Plasma/Wallpaper"
+}

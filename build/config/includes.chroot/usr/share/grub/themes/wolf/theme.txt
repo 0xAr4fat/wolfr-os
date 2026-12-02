@@ -1,0 +1,47 @@
+# WOLF 1.0.1 GRUB theme - matte black, white wolf mark
+title-text: "WOLF 1.0.1"
+desktop-image: "bg.png"
+desktop-color: "#08090A"
+
++ image {
+    left = 44%
+    top = 7%
+    width = 12%
+    height = 18%
+    file = "logo.png"
+}
+
++ label {
+    left = 0
+    top = 27%
+    width = 100%
+    align = "center"
+    text = "PRIVATE BY DESIGN"
+    color = "#79828C"
+}
+
++ boot_menu {
+    left = 18%
+    top = 38%
+    width = 64%
+    height = 40%
+    item_color = "#9AA6B2"
+    selected_item_color = "#F4F6F8"
+    item_height = 36
+    item_padding = 6
+    item_spacing = 4
+    item_icon_space = 0
+}
+
++ progress_bar {
+    id = "__timeout__"
+    left = 18%
+    top = 84%
+    width = 64%
+    height = 10
+    text_color = "#08090A"
+    fg_color = "#F4F6F8"
+    bg_color = "#1A1D21"
+    border_color = "#3A4149"
+    text = "Booting in %d seconds"
+}

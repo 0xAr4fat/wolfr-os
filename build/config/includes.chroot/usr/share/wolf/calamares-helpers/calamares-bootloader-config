@@ -1,0 +1,60 @@
+#!/bin/bash
+# WOLF bootloader helper
+#
+# Debian's stock helper installs the grub-pc and grub-efi meta packages. Those
+# two packages conflict with each other, so a single live image cannot carry
+# both. The live image already ships grub-pc-bin and grub-efi-amd64-bin; only
+# the small /usr/sbin/grub-bios-setup symlink is added for BIOS installs.
+# Installing the bin packages here is a no-op on the live medium and keeps
+# Calamares from needing a network or a package pool to finish boot setup.
+set -e
+
+CHROOT=$(mount | grep proc | grep calamares | awk '{print $3}' | sed -e 's#/proc##g')
+[ -n "$CHROOT" ] || { echo 'bootloader-config: Calamares root not mounted' >&2; exit 1; }
+
+# The target is unpacked from the live squashfs, so every package below is
+# normally already installed. Check first: the live sources helper removes
+# the ISO-only apt lists, and an unconditional apt-get would need a network
+# connection just to reinstall identical packages.
+ensure_installed() {
+    local pkg
+    for pkg in "$@"; do
+        if chroot "$CHROOT" dpkg-query -W -f='${db:Status-Status}' "$pkg" 2>/dev/null | grep -qx installed; then
+            continue
+        fi
+        DEBIAN_FRONTEND=noninteractive chroot "$CHROOT" apt-get -y install "$pkg"
+    done
+}
+
+# Set secure permissions for the initramfs when the root filesystem is LUKS.
+# The initramfs is regenerated later, so only write the permissions snippet.
+root_source=$(findmnt -n -o SOURCE --target "$CHROOT" 2>/dev/null || true)
+case "$root_source" in
+    /dev/mapper/luks*)
+        mkdir -p "$CHROOT/etc/initramfs-tools/conf.d"
+        echo 'UMASK=0077' > "$CHROOT/etc/initramfs-tools/conf.d/initramfs-permissions"
+        ensure_installed cryptsetup-initramfs cryptsetup keyutils
+        ;;
+esac
+
+echo 'Running WOLF bootloader-config...'
+
+if [ -d /sys/firmware/efi/efivars ]; then
+    echo ' * Installing GRUB EFI modules (uefi)...'
+    ensure_installed grub-efi-amd64
+else
+    echo ' * Installing GRUB BIOS modules...'
+    ensure_installed grub-pc-bin
+    # grub-pc-bin owns the binary; grub-pc owns only this compatibility link.
+    if [ ! -x "$CHROOT/usr/sbin/grub-bios-setup" ]; then
+        ln -sfn ../lib/grub/i386-pc/grub-bios-setup "$CHROOT/usr/sbin/grub-bios-setup"
+    fi
+fi
+
+# Re-enable os-prober for dual-boot detection.
+if [ -f "$CHROOT/etc/default/grub" ]; then
+    sed -i 's/#GRUB_DISABLE_OS_PROBER=false/GRUB_DISABLE_OS_PROBER=false/g' "$CHROOT/etc/default/grub"
+fi
+chroot "$CHROOT" /usr/sbin/update-grub
+
+exit 0

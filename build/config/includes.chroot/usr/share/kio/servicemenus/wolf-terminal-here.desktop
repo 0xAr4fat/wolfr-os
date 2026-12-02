@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Service
+ServiceTypes=KonqPopupMenu/Plugin
+MimeType=inode/directory;
+Actions=openWolfTerminal
+Icon=wolf-terminal
+X-KDE-Priority=TopLevel
+X-KDE-Submenu=WOLF
+
+[Desktop Action openWolfTerminal]
+Name=Open WOLF Terminal Here
+Icon=wolf-terminal
+Exec=konsole --profile WOLF --workdir %f

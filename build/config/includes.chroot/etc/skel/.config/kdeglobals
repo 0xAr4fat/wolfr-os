@@ -1,20 +1,21 @@
 [KDE]
 widgetStyle=Breeze
-SingleClick=true
+SingleClick=false
+AnimationDurationFactor=1.0
 
 [General]
-ColorScheme=WolfrDark
-AccentColor=47,102,144
+ColorScheme=WolfDark
+AccentColor=185,194,204
 TerminalApplication=konsole
-TerminalService=wolfr-terminal.desktop
+TerminalService=wolf-terminal.desktop
 fixed=JetBrains Mono,10,-1,5,50,0,0,0,0,0
-font=Noto Sans,10,-1,5,50,0,0,0,0,0
-menuFont=Noto Sans,10,-1,5,50,0,0,0,0,0
-smallestReadableFont=Noto Sans,8,-1,5,50,0,0,0,0,0
-toolBarFont=Noto Sans,10,-1,5,50,0,0,0,0,0
+font=Inter,10,-1,5,50,0,0,0,0,0
+menuFont=Inter,10,-1,5,50,0,0,0,0,0
+smallestReadableFont=Inter,8,-1,5,50,0,0,0,0,0
+toolBarFont=Inter,10,-1,5,50,0,0,0,0,0
 
 [Icons]
-Theme=breeze-dark
+Theme=Wolf
 
 [Sounds]
 Enable=false

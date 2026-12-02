@@ -1,0 +1,70 @@
+#!/bin/bash
+# WOLF firewall profile switcher (nftables, default-deny)
+# usage: wolf-firewall [home|work|public|paranoid] | wolf-firewall status
+set -euo pipefail
+
+PROFILES_DIR="/usr/share/wolf/firewall"
+STATE_DIR="/var/lib/wolf"
+STATE_FILE="$STATE_DIR/firewall-profile"
+
+# Keep the validated candidate in a root-only runtime path and always clean
+# it up, including when nft rejects the ruleset.
+tmp=""
+cleanup() {
+    if [ -n "${tmp:-}" ]; then
+        rm -f -- "$tmp"
+    fi
+}
+trap cleanup EXIT
+
+require_root() {
+    if [ "$(id -u)" -ne 0 ]; then
+        # Only reuse sudo when a no-password invocation actually works (the
+        # live session has a narrow NOPASSWD rule). Listing sudo privileges is
+        # not proof: an ordinary sudo user can list them and still be prompted.
+        if command -v sudo >/dev/null 2>&1 && \
+           sudo -n /usr/local/bin/wolf-firewall status >/dev/null 2>&1; then
+            exec sudo -n /usr/local/bin/wolf-firewall "$@"
+        fi
+        exec pkexec /usr/local/bin/wolf-firewall "$@"
+    fi
+}
+
+write_profile() {
+    local profile="$1"
+    [ -f "$PROFILES_DIR/$profile.nft" ] || {
+        echo "Unknown profile: $profile"
+        echo "Available: $(printf '%s\n' "$PROFILES_DIR"/*.nft | sed 's#.*/##;s/\.nft//' | tr '\n' ' ')"
+        exit 1
+    }
+    mkdir -p "$STATE_DIR"
+    tmp="$(mktemp /run/wolf-nft.XXXXXX)"
+    install -m 0644 "$PROFILES_DIR/$profile.nft" "$tmp"
+    # Validate and load the candidate first. Only persist it after the live
+    # ruleset accepted it, so a syntax error cannot replace the firewall file.
+    nft -c -f "$tmp"
+    nft -f "$tmp"
+    install -m 0644 "$tmp" /etc/nftables.conf
+    echo "$profile" > "$STATE_FILE"
+    echo "WOLF firewall profile applied: $profile"
+}
+
+status() {
+    local profile="unknown"
+    [ -f "$STATE_FILE" ] && profile="$(cat "$STATE_FILE")"
+    echo "Configured profile: $profile"
+    echo "nftables service:  $(systemctl is-active nftables 2>/dev/null || echo unknown)"
+    echo "Note: listing the live ruleset needs root (sudo nft list ruleset)."
+}
+
+case "${1:-}" in
+    home|work|public|paranoid) require_root "$@"; write_profile "$1" ;;
+    status) status ;;
+    "") cat <<'USAGE'
+WOLF firewall — usage:
+  wolf-firewall home|work|public|paranoid   apply profile (pkexec)
+  wolf-firewall status                      show active profile
+USAGE
+    ;;
+    *) echo "Unknown command: $1" >&2; exit 1 ;;
+esac

@@ -1,9 +1,0 @@
-[Desktop Entry]
-Type=Application
-Name=WOLFR First Boot Setup
-Exec=/usr/local/bin/wolfr-firstboot
-Icon=wolfr-os
-Terminal=false
-NoDisplay=true
-OnlyShowIn=KDE;
-X-KDE-autostart-after=panel
