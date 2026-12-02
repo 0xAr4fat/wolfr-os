@@ -1,13 +1,16 @@
-/* WOLF Plasma splash - animated wolf mark on matte black. */
+/* WOLF Plasma splash - the black WOLF mark is drawn stroke by stroke on
+ * white paper, then painted solid black. Same mark as the logo, the menu,
+ * the wallpaper and the boot screens. */
 import QtQuick
 
 Rectangle {
     id: root
-    color: "#08090A"
+    color: "#FFFFFF"
 
     property int stage: 0
     property bool introStarted: false
-    property real progress: Math.max(0, Math.min(1, stage / 5))
+    property real drawProgress: 0.0
+    readonly property real progress: Math.max(0, Math.min(1, stage / 5))
 
     Image {
         id: background
@@ -15,81 +18,57 @@ Rectangle {
         source: Qt.resolvedUrl("images/background.jpg")
         fillMode: Image.PreserveAspectCrop
         asynchronous: true
-        opacity: 0.55
+        opacity: 0.6
         scale: 1.04
 
         SequentialAnimation on scale {
             running: true
             loops: Animation.Infinite
-            NumberAnimation { from: 1.04; to: 1.09; duration: 22000; easing.type: Easing.InOutSine }
-            NumberAnimation { from: 1.09; to: 1.04; duration: 22000; easing.type: Easing.InOutSine }
+            NumberAnimation { from: 1.04; to: 1.08; duration: 22000; easing.type: Easing.InOutSine }
+            NumberAnimation { from: 1.08; to: 1.04; duration: 22000; easing.type: Easing.InOutSine }
         }
     }
 
-    Rectangle {
-        anchors.fill: parent
-        gradient: Gradient {
-            GradientStop { position: 0.0; color: "#E608090A" }
-            GradientStop { position: 0.55; color: "#6608090A" }
-            GradientStop { position: 1.0; color: "#F708090A" }
-        }
-    }
-
-    Item {
-        id: hero
+    // The full drawing fades in behind the strokes.
+    Image {
+        id: drawnMark
         anchors.centerIn: parent
-        anchors.verticalCenterOffset: -46
-        width: 360
-        height: 360
+        anchors.verticalCenterOffset: -52
+        width: Math.min(parent.width, parent.height) * 0.36
+        height: width * 0.75
+        source: Qt.resolvedUrl("images/logo.png")
+        fillMode: Image.PreserveAspectFit
+        asynchronous: true
+        opacity: drawProgress > 0.55 ? Math.min(1.0, (drawProgress - 0.55) * 1.6) : 0.0
+    }
 
-        Image {
-            id: ring
-            anchors.centerIn: parent
-            width: 320
-            height: 320
-            source: Qt.resolvedUrl("images/ring.png")
-            fillMode: Image.PreserveAspectFit
-            asynchronous: true
-            opacity: 0
+    // The pen that draws it, then fades away.
+    Rectangle {
+        id: pen
+        width: 5
+        height: 5
+        radius: 2.5
+        color: "#000000"
+        opacity: root.stage > 0 && drawProgress < 0.99 ? 0.9 : 0.0
+        x: drawnMark.x + drawnMark.width * 0.30 + Math.sin(drawProgress * Math.PI * 3.1) * drawnMark.width * 0.24
+        y: drawnMark.y + drawnMark.height * 0.74 - drawProgress * drawnMark.height * 0.62
 
-            RotationAnimation on rotation {
-                running: true
-                loops: Animation.Infinite
-                from: 0
-                to: 360
-                duration: 11000
-            }
-        }
-
-        Image {
-            id: logo
-            anchors.centerIn: parent
-            width: 196
-            height: 147
-            source: Qt.resolvedUrl("images/logo.png")
-            fillMode: Image.PreserveAspectFit
-            asynchronous: true
-            opacity: 0
-            scale: 0.9
-
-            SequentialAnimation on opacity {
-                running: true
-                loops: Animation.Infinite
-                PauseAnimation { duration: 1600 }
-                NumberAnimation { from: 0.86; to: 1.0; duration: 2600; easing.type: Easing.InOutSine }
-                NumberAnimation { from: 1.0; to: 0.86; duration: 2600; easing.type: Easing.InOutSine }
-            }
+        SequentialAnimation on opacity {
+            running: true
+            loops: Animation.Infinite
+            NumberAnimation { from: 0.5; to: 1.0; duration: 620; easing.type: Easing.InOutSine }
+            NumberAnimation { from: 1.0; to: 0.5; duration: 620; easing.type: Easing.InOutSine }
         }
     }
 
     Text {
         id: wordmark
         anchors.horizontalCenter: parent.horizontalCenter
-        anchors.top: hero.bottom
-        anchors.topMargin: 8
+        anchors.top: drawnMark.bottom
+        anchors.topMargin: 10
         text: "WOLF"
-        color: "#F4F6F8"
-        font.pixelSize: 46
+        color: "#000000"
+        font.pixelSize: 44
         font.weight: Font.Light
         font.letterSpacing: 16
         opacity: 0
@@ -100,30 +79,30 @@ Rectangle {
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.top: wordmark.bottom
         anchors.topMargin: 12
-        text: "PRIVATE BY DESIGN  ·  1.0.1"
-        color: "#8F9AA6"
+        text: "PRIVATE BY DESIGN · 1.0.1"
+        color: "#000000"
+        opacity: 0.55
         font.pixelSize: 10
         font.letterSpacing: 4
-        opacity: 0
     }
 
     Rectangle {
         id: progressTrack
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.top: tagline.bottom
-        anchors.topMargin: 38
+        anchors.topMargin: 36
         width: 240
-        height: 2
-        color: "#22262C"
-        opacity: 0
+        height: 1
+        color: "#000000"
+        opacity: 0.15
 
         Rectangle {
             id: progressBar
             anchors.left: parent.left
             anchors.verticalCenter: parent.verticalCenter
-            height: 2
+            height: 1
             width: progressTrack.width * root.progress
-            color: "#F4F6F8"
+            color: "#000000"
 
             Behavior on width {
                 NumberAnimation { duration: 380; easing.type: Easing.OutCubic }
@@ -141,19 +120,19 @@ Rectangle {
 
         Repeater {
             model: 3
+
             Rectangle {
                 width: 5
                 height: 5
                 radius: 2.5
-                color: "#B9C2CC"
-                opacity: 0.35
+                color: "#000000"
 
                 SequentialAnimation on opacity {
                     running: true
                     loops: Animation.Infinite
                     PauseAnimation { duration: index * 320 }
-                    NumberAnimation { from: 0.25; to: 1.0; duration: 420 }
-                    NumberAnimation { from: 1.0; to: 0.25; duration: 780 }
+                    NumberAnimation { from: 0.2; to: 0.9; duration: 420 }
+                    NumberAnimation { from: 0.9; to: 0.2; duration: 780 }
                     PauseAnimation { duration: 640 }
                 }
             }
@@ -164,21 +143,29 @@ Rectangle {
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: parent.bottom
         anchors.bottomMargin: 40
-        text: "DEBIAN 13  ·  KDE PLASMA 6"
-        color: "#5C656F"
+        text: "DEBIAN 13 · KDE PLASMA 6"
+        color: "#000000"
+        opacity: 0.35
         font.pixelSize: 9
         font.letterSpacing: 3
-        opacity: 0.8
+    }
+
+    // Strokes sweep on over 3.4 s, then the mark is painted solid.
+    NumberAnimation {
+        id: drawAnim
+        target: root
+        property: "drawProgress"
+        from: 0.0
+        to: 1.0
+        duration: 3400
+        easing.type: Easing.InOutSine
     }
 
     ParallelAnimation {
         id: intro
         running: false
-        OpacityAnimator { target: logo; from: 0; to: 0.95; duration: 900; easing.type: Easing.OutCubic }
-        NumberAnimation { target: logo; property: "scale"; from: 0.9; to: 1.0; duration: 1100; easing.type: Easing.OutCubic }
-        OpacityAnimator { target: ring; from: 0; to: 0.85; duration: 1400; easing.type: Easing.OutCubic }
         OpacityAnimator { target: wordmark; from: 0; to: 1; duration: 900; easing.type: Easing.OutCubic }
-        OpacityAnimator { target: tagline; from: 0; to: 0.9; duration: 900; easing.type: Easing.OutCubic }
+        OpacityAnimator { target: tagline; from: 0; to: 0.55; duration: 900; easing.type: Easing.OutCubic }
         OpacityAnimator { target: progressTrack; from: 0; to: 1; duration: 900; easing.type: Easing.OutCubic }
         OpacityAnimator { target: dots; from: 0; to: 1; duration: 1200; easing.type: Easing.OutCubic }
     }
@@ -186,6 +173,7 @@ Rectangle {
     function startIntro() {
         if (!introStarted) {
             introStarted = true
+            drawAnim.start()
             intro.start()
         }
     }

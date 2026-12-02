@@ -1,106 +1,97 @@
 #!/usr/bin/env python3
-"""Generate every WOLF visual asset from logo/wolf-os-white.svg.
+"""Generate every WOLF visual asset from the WOLF master mark.
+
+logo/wolf-os.svg carries the black mark, logo/wolf-os-white.svg the white one.
+Both use the same solid wolf geometry on a 1024 x 768 artboard.
 
 Run from the repository root:  python3 src/wolf-branding/generate-assets.py
-Requires: cairosvg, Pillow, ImageMagick (only for optional video frames).
+Requires: cairosvg, Pillow, potrace (python bindings).
 """
 import io
+import json
 import math
-import os
-import shutil
-import subprocess
+import re
 from pathlib import Path
 
 import cairosvg
+import numpy as np
+import potrace
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 ROOT = Path(__file__).resolve().parents[2]
 IN = ROOT / "build/config/includes.chroot/usr/share"
 ICO = IN / "icons"
-WHITE_SVG = ROOT / "logo/wolf-os-white.svg"
+BOOT = ROOT / "build/config/bootloaders"
+
 BLACK_SVG = ROOT / "logo/wolf-os.svg"
+WHITE_SVG = ROOT / "logo/wolf-os-white.svg"
 
-INK = (8, 9, 10)
-MATTE = (14, 15, 17)
-WHITE = (244, 246, 248)
-SILVER = (185, 194, 204)
-STEEL = (121, 130, 140)
-ACCENT = (215, 222, 230)
-AMBER = (227, 166, 75)
-
+BLACK = (0, 0, 0)
+WHITE = (255, 255, 255)
 VERSION = "1.0.1"
 
-
-def svg_path(svg_file):
-    text = svg_file.read_text(encoding="utf-8")
-    i = text.find(' d="')
-    j = text.find('"', i + 4)
-    return text[i + 4:j]
+ART_W, ART_H = 1024.0, 768.0
+MARK_ASPECT = ART_W / ART_H
 
 
-WOLF_D = svg_path(WHITE_SVG)
+def svg_mark_geometry():
+    text = BLACK_SVG.read_text(encoding="utf-8")
+    paths = re.findall(r"<path\b[^>]*>", text, re.S)
+    if not paths:
+        raise SystemExit("no <path> in %s" % BLACK_SVG)
+    d = " ".join(re.search(r'd="(.*?)"', p, re.S).group(1) for p in paths)
+    rule = re.search(r'fill-rule="(\w+)"', paths[0])
+    return d, (rule.group(1) if rule else "nonzero")
+
+
+ART_D, ART_RULE = svg_mark_geometry()
+
+
+def mark_svg(fill, width, height=None, extra=""):
+    if not isinstance(fill, str):
+        fill = hexcolor(fill)
+    height = height or int(round(width / MARK_ASPECT))
+    return (
+        '<svg xmlns="http://www.w3.org/2000/svg" width="%d" height="%d" '
+        'viewBox="0 0 %d %d" preserveAspectRatio="xMidYMid meet">%s'
+        '<path fill="%s" fill-rule="%s" stroke="none" d="%s"/></svg>'
+        % (width, height, ART_W, ART_H, extra, fill, ART_RULE, ART_D)
+    )
+
+
+def render_mark(width, fill=BLACK):
+    png = cairosvg.svg2png(bytestring=mark_svg(fill, width).encode(), output_width=width)
+    im = Image.open(io.BytesIO(png)).convert("RGBA")
+    box = im.getchannel("A").point(lambda v: 255 if v > 8 else 0).getbbox()
+    return im.crop(box or (0, 0, im.width, im.height))
+
+
+def mark_group(x, y, w, h, fill="#000000", opacity=1.0):
+    return (
+        '<g transform="translate(%.3f,%.3f) scale(%.6f,%.6f)" opacity="%s">'
+        '<path fill="%s" fill-rule="%s" d="%s"/></g>'
+        % (x, y, w / ART_W, h / ART_H, opacity, fill, ART_RULE, ART_D)
+    )
+
+
+def hexcolor(rgb):
+    return "#%02X%02X%02X" % tuple(rgb[:3])
 
 
 def font(size, style="Regular"):
-    candidates = [
-        f"/usr/share/fonts/truetype/noto/NotoSans-{style}.ttf",
-        f"/usr/share/fonts/truetype/dejavu/DejaVuSans{'-Bold' if style == 'Bold' else ''}.ttf",
+    for cand in (
+        "/usr/share/fonts/noto/NotoSans-%s.ttf" % style,
+        "/usr/share/fonts/truetype/noto/NotoSans-%s.ttf" % style,
+        "/usr/share/fonts/truetype/dejavu/DejaVuSans%s.ttf" % ("-Bold" if style == "Bold" else ""),
         "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
-    ]
-    for c in candidates:
-        if os.path.exists(c):
+        "/usr/share/fonts/dejavu/DejaVuSans.ttf",
+    ):
+        if Path(cand).exists():
             try:
-                return ImageFont.truetype(c, size)
+                return ImageFont.truetype(cand, size)
             except Exception:
                 pass
     return ImageFont.load_default()
-
-
-def vertical_gradient(w, h, top, bottom):
-    img = Image.new("RGB", (w, h), top)
-    px = img.load()
-    for y in range(h):
-        t = y / max(1, h - 1)
-        px_row = tuple(int(top[i] + (bottom[i] - top[i]) * t) for i in range(3))
-        for x in range(w):
-            px[x, y] = px_row
-    return img
-
-
-def radial_glow(w, h, center, radius, color, strength=255):
-    layer = Image.new("L", (w, h), 0)
-    d = ImageDraw.Draw(layer)
-    cx, cy = center
-    steps = 40
-    for i in range(steps, 0, -1):
-        r = int(radius * i / steps)
-        a = int(strength * (1 - i / steps) ** 1.6)
-        d.ellipse((cx - r, cy - r, cx + r, cy + r), fill=a)
-    layer = layer.filter(ImageFilter.GaussianBlur(radius * 0.18))
-    tint = Image.new("RGB", (w, h), color)
-    return tint, layer
-
-
-def add_glow(img, center, radius, color, strength=120):
-    tint, mask = radial_glow(img.width, img.height, center, radius, color, strength)
-    return Image.composite(tint, img, mask.point(lambda v: int(v * 0.85)))
-
-
-def render_wolf(width, color_fill=None):
-    svg = WHITE_SVG.read_text(encoding="utf-8")
-    if color_fill:
-        svg = svg.replace('fill="#FFFFFF"', f'fill="{color_fill}"')
-    png = cairosvg.svg2png(bytestring=svg.encode(), output_width=width)
-    return Image.open(io.BytesIO(png)).convert("RGBA")
-
-
-def paste_alpha(base, overlay, xy, alpha=1.0, blur=0):
-    if blur:
-        overlay = overlay.filter(ImageFilter.GaussianBlur(blur))
-    if alpha < 1.0:
-        a = overlay.getchannel("A").point(lambda v: int(v * alpha))
-        overlay.putalpha(a)
-    base.alpha_composite(overlay, xy)
 
 
 def draw_tracked(draw, xy, text, fnt, fill, tracking):
@@ -115,209 +106,462 @@ def tracked_width(draw, text, fnt, tracking):
     return sum(draw.textlength(ch, font=fnt) for ch in text) + tracking * (len(text) - 1)
 
 
-def wallpaper(light=False, with_text=True, size=(1920, 1080)):
+def paste_alpha(base, overlay, xy, alpha=1.0):
+    if alpha >= 1.0:
+        base.alpha_composite(overlay, xy)
+        return
+    faded = overlay.copy()
+    faded.putalpha(faded.getchannel("A").point(lambda v: int(v * alpha)))
+    base.alpha_composite(faded, xy)
+
+
+def hero(height, fill):
+    art = render_mark(int(height * MARK_ASPECT), fill)
+    return art.resize((max(1, int(art.width * height / art.height)), height), Image.LANCZOS)
+
+
+
+# ---------------------------------------------------------------- wallpapers
+def wallpaper(dark=True, with_text=True, size=(1920, 1080)):
+    """One flat paint field with the master mark as the hero image.
+
+    dark=True  -> black paint, white mark
+    dark=False -> white paint, black mark
+    """
     w, h = size
-    if light:
-        base = vertical_gradient(w, h, (250, 251, 252), (222, 227, 232))
-        mark = render_wolf(int(h * 0.78), "#121417")
-        text_col = (16, 18, 20)
-        sub_col = (78, 86, 94)
-        line_col = (120, 130, 140)
-        ring_col = (0, 0, 0, 26)
-        glow_col = (255, 255, 255)
-    else:
-        base = vertical_gradient(w, h, (19, 21, 24), (4, 5, 6))
-        mark = render_wolf(int(h * 0.86), "#FFFFFF")
-        text_col = WHITE
-        sub_col = STEEL
-        line_col = SILVER
-        ring_col = (255, 255, 255, 22)
-        glow_col = (40, 47, 56)
+    paint = BLACK if dark else WHITE
+    mark_rgb = WHITE if dark else BLACK
+    text_col = WHITE if dark else BLACK
+    ghost_alpha = 0.06 if dark else 0.08
 
-    base = add_glow(base, (int(w * 0.66), int(h * 0.42)), int(h * 0.62), glow_col, 110 if not light else 160)
-    img = base.convert("RGBA")
+    img = Image.new("RGBA", (w, h), paint + (255,))
+    if not with_text:
+        big = hero(int(h * 0.78), mark_rgb)
+        paste_alpha(img, big, (int(w / 2 - big.width / 2), int(h / 2 - big.height / 2)), 0.97)
+        return img.convert("RGB")
 
-    # giant watermark mark, right side
-    mw = int(h * 0.98)
-    mark = mark.resize((mw, int(mark.height * mw / mark.width)), Image.LANCZOS)
-    mx = int(w * 0.56)
-    my = int(h * 0.50 - mark.height / 2)
-    paste_alpha(img, mark, (mx, my), 0.16 if not light else 0.12, blur=1)
+    ghost = hero(int(h * 1.45), mark_rgb)
+    paste_alpha(img, ghost, (max(0, w - int(ghost.width * 0.55)), int(h / 2 - ghost.height / 2)), ghost_alpha)
+
+    big = hero(int(h * 0.62), mark_rgb)
+    paste_alpha(img, big, (int(w * 0.085), int(h / 2 - big.height / 2)), 0.98)
 
     d = ImageDraw.Draw(img)
-    # concentric roar rings
-    cx, cy, r0 = int(w * 0.72), int(h * 0.45), int(h * 0.20)
-    for i, rr in enumerate((r0, int(r0 * 1.28), int(r0 * 1.62))):
-        d.ellipse((cx - rr, cy - rr, cx + rr, cy + rr), outline=ring_col, width=2 if i == 0 else 1)
-
-    if with_text:
-        x = int(w * 0.075)
-        y = int(h * 0.66)
-        f_word = font(int(h * 0.115), "Regular")
-        f_sub = font(int(h * 0.016), "Regular")
-        f_ver = font(int(h * 0.013), "Regular")
-        draw_tracked(d, (x, y), "WOLF", f_word, text_col, int(h * 0.012))
-        lw = int(w * 0.13)
-        d.rectangle((x, y + int(h * 0.145), x + lw, y + int(h * 0.145) + 2), fill=line_col)
-        draw_tracked(d, (x + lw + 24, y + int(h * 0.136)), "PRIVATE BY DESIGN", f_sub, sub_col, int(h * 0.006))
-        draw_tracked(d, (x, y + int(h * 0.176)), "VERSION " + VERSION, f_ver, sub_col, int(h * 0.005))
-
-    # vignette
-    vig = Image.new("L", (w, h), 0)
-    vd = ImageDraw.Draw(vig)
-    vd.ellipse((-int(w * 0.15), -int(h * 0.20), int(w * 1.15), int(h * 1.20)), fill=255)
-    vig = vig.filter(ImageFilter.GaussianBlur(int(w * 0.04)))
-    dark = Image.new("RGBA", (w, h), (0, 0, 0, 255))
-    img = Image.composite(img, dark, vig)
+    x = int(w * 0.085)
+    y = int(h * 0.5 + big.height / 2 + h * 0.07)
+    f_word = font(int(h * 0.072), "Regular")
+    f_sub = font(int(h * 0.015), "Regular")
+    f_ver = font(int(h * 0.012), "Regular")
+    draw_tracked(d, (x, y), "WOLF", f_word, text_col, int(h * 0.009))
+    lw = int(w * 0.085)
+    ly = y + int(h * 0.098)
+    d.rectangle((x, ly, x + lw, ly + 2), fill=text_col)
+    draw_tracked(d, (x + lw + 22, ly - 9), "PRIVATE BY DESIGN", f_sub, text_col, int(h * 0.005))
+    draw_tracked(d, (x, ly + int(h * 0.030)), "VERSION " + VERSION, f_ver, text_col, int(h * 0.004))
     return img.convert("RGB")
 
 
-def centered_rings_frames(outdir, frames=36, size=720):
-    outdir.mkdir(parents=True, exist_ok=True)
-    for old in outdir.glob("ring-*.png"):
-        old.unlink()
-    scale = 2
-    s = size * scale
-    for i in range(frames):
-        im = Image.new("RGBA", (s, s), (0, 0, 0, 0))
-        d = ImageDraw.Draw(im)
-        r = int(s * 0.41)
-        cx = cy = s // 2
-        d.ellipse((cx - r, cy - r, cx + r, cy + r), outline=(255, 255, 255, 42), width=2 * scale)
-        for t in range(0, 360, 30):
-            a = math.radians(t)
-            x1, y1 = cx + (r - 5 * scale) * math.cos(a), cy + (r - 5 * scale) * math.sin(a)
-            x2, y2 = cx + (r + 5 * scale) * math.cos(a), cy + (r + 5 * scale) * math.sin(a)
-            d.line((x1, y1, x2, y2), fill=(255, 255, 255, 34), width=1 * scale)
-        start = i * (360 / frames)
-        arc = Image.new("RGBA", (s, s), (0, 0, 0, 0))
-        ad = ImageDraw.Draw(arc)
-        ad.arc((cx - r, cy - r, cx + r, cy + r), start=start, end=start + 86,
-               fill=(255, 255, 255, 235), width=4 * scale)
-        glow = arc.filter(ImageFilter.GaussianBlur(7 * scale))
-        im = Image.alpha_composite(im, glow)
-        im = Image.alpha_composite(im, arc)
-        im = im.resize((size, size), Image.LANCZOS)
-        im.save(outdir / f"ring-{i:02d}.png")
-    # static ring for QML rotation
-    im = Image.new("RGBA", (s, s), (0, 0, 0, 0))
+def paint_canvas(size, paint, mark_rgb, scale=0.82):
+    w, h = size
+    img = Image.new("RGBA", (w, h), paint + (255,))
+    art = hero(int(h * scale), mark_rgb)
+    paste_alpha(img, art, (int(w / 2 - art.width / 2), int(h / 2 - art.height / 2)), 1.0)
+    return img.convert("RGB")
+
+
+# ------------------------------------------------------------- vector paths
+def flatten_curves(curves):
+    """Flatten potrace curves into closed polylines of (x, y) tuples."""
+    polys = []
+    for curve in curves:
+        pts = [(curve.start_point.x, curve.start_point.y)]
+        p = curve.start_point
+        for seg in curve:
+            if seg.is_corner:
+                pts.append((seg.c.x, seg.c.y))
+                pts.append((seg.end_point.x, seg.end_point.y))
+            else:
+                c1, c2, e = seg.c1, seg.c2, seg.end_point
+                for i in range(1, 9):
+                    t = i / 8.0
+                    mt = 1 - t
+                    pts.append((
+                        mt ** 3 * p.x + 3 * mt * mt * t * c1.x + 3 * mt * t * t * c2.x + t ** 3 * e.x,
+                        mt ** 3 * p.y + 3 * mt * mt * t * c1.y + 3 * mt * t * t * c2.y + t ** 3 * e.y,
+                    ))
+            p = seg.end_point
+        if len(pts) > 2:
+            polys.append(pts)
+    return polys
+
+
+def drop_frame(polys, w, h):
+    """potrace always emits a border contour; the mark never touches the edge."""
+    keep = []
+    for poly in polys:
+        xs = [pt[0] for pt in poly]
+        ys = [pt[1] for pt in poly]
+        if min(xs) <= 1 and min(ys) <= 1 and max(xs) >= w - 1 and max(ys) >= h - 1:
+            continue
+        keep.append(poly)
+    return keep
+
+
+def mark_contours(resolution=1024):
+    """Outline of the master mark, normalised to the 1024 x 768 artboard.
+
+    The mark is drawn onto a full artboard first, so the extracted polygons
+    use the same coordinates as logo/wolf-os.svg.
+    """
+    art = render_mark(resolution, BLACK)
+    w, h = resolution, int(round(resolution / MARK_ASPECT))
+    canvas = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    canvas.alpha_composite(art, ((w - art.width) // 2, (h - art.height) // 2))
+    mask = np.array(canvas)[:, :, 3] > 128
+    curves = potrace.Bitmap(mask).trace(turdsize=8, alphamax=1.0, opttolerance=0.5)
+    scale = ART_W / resolution
+    return [[[round(x * scale, 2), round(y * scale, 2)] for x, y in poly]
+            for poly in drop_frame(flatten_curves(curves), w, h)]
+
+
+def path_to_contours(d, resolution=1024):
+    """Contours of an arbitrary path (the outer ring) via a render + trace."""
+    w, h = resolution, resolution
+    svg = ('<svg xmlns="http://www.w3.org/2000/svg" width="%d" height="%d" viewBox="0 0 %d %d">'
+           '<path fill="#000000" fill-rule="evenodd" d="%s"/></svg>' % (w, h, w, h, d))
+    png = cairosvg.svg2png(bytestring=svg.encode(), output_width=w, output_height=h)
+    mask = np.array(Image.open(io.BytesIO(png)).convert("RGBA"))[:, :, 3] > 128
+    curves = potrace.Bitmap(mask).trace(turdsize=8, alphamax=1.0, opttolerance=0.5)
+    scale = float(resolution) / w
+    return [[[round(x * scale, 2), round(y * scale, 2)] for x, y in poly]
+            for poly in drop_frame(flatten_curves(curves), w, h)]
+
+
+def circle_path(cx, cy, r, segments=180):
+    pts = []
+    for i in range(segments):
+        a = 2 * math.pi * i / segments
+        pts.append((cx + r * math.cos(a), cy + r * math.sin(a)))
+    return "M" + "L".join("%.1f %.1f" % (x, y) for x, y in pts) + "Z"
+
+
+def polyline_length(points, closed=True):
+    total = 0.0
+    for i in range(1, len(points)):
+        total += math.dist(points[i - 1], points[i])
+    if closed and len(points) > 1:
+        total += math.dist(points[-1], points[0])
+    return total
+
+
+def draw_progress_mask(contours, w, h, progress, stroke, width_units, closed=True):
+    """Outline stroked up to a fraction of its total length."""
+    ss = 2
+    im = Image.new("RGBA", (w * ss, h * ss), (0, 0, 0, 0))
     d = ImageDraw.Draw(im)
-    r = int(s * 0.41)
-    cx = cy = s // 2
-    d.ellipse((cx - r, cy - r, cx + r, cy + r), outline=(255, 255, 255, 46), width=2 * scale)
+    lengths = [polyline_length(c) for c in contours]
+    total = sum(lengths) or 1.0
+    budget = total * max(0.0, min(1.0, progress))
+    sx, sy = (w * ss) / ART_W, (h * ss) / ART_H
+    for poly, seg_len in zip(contours, lengths):
+        if budget <= 0:
+            break
+        pts = [(x * sx, y * sy) for x, y in poly]
+        if closed:
+            pts.append(pts[0])
+        take = min(1.0, budget / seg_len) if seg_len else 1.0
+        budget -= seg_len
+        upto = max(2, int(len(pts) * take))
+        d.line(pts[:upto], fill=stroke, width=int(width_units * ss), joint="curve")
+    return im.resize((w, h), Image.LANCZOS)
+
+
+def mask_contours(mask, w, h):
+    """Contours of an alpha/ink mask expressed in the 1024 x 768 artboard."""
+    curves = potrace.Bitmap(mask).trace(turdsize=8, alphamax=1.0, opttolerance=0.5)
+    sx, sy = ART_W / w, ART_H / h
+    return [[[x * sx, y * sy] for x, y in poly] for poly in drop_frame(flatten_curves(curves), w, h)]
+
+
+def offset_polygon(poly, dx, dy):
+    return [[round(x + dx, 2), round(y + dy, 2)] for x, y in poly]
+
+
+def dilate_outline(contours, steps, spread):
+    """Copy the contour outwards in `steps` rings so the line thickens."""
+    wide = []
+    for i in range(steps):
+        if steps == 1:
+            dx = dy = 0.0
+        else:
+            a = 2 * math.pi * i / steps
+            dx = spread * math.cos(a)
+            dy = spread * math.sin(a)
+        wide.extend(offset_polygon(poly, dx, dy) for poly in contours)
+    return wide
+
+
+def write_boot_frames(outdir, contours, frames=48, size=720, fill=BLACK):
+    """Draw the outline stroke by stroke, close it, then flood it with paint."""
+    outdir.mkdir(parents=True, exist_ok=True)
+    for old in outdir.glob("draw-*.png"):
+        old.unlink()
+    w, h = size, int(round(size / MARK_ASPECT))
+    stroke_w = max(2, int(size * 0.0045))
+    art = render_mark(size, fill)
+    canvas = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    canvas.alpha_composite(art, ((w - art.width) // 2, (h - art.height) // 2))
+    solid = np.array(canvas)[:, :, 3] > 128
+    body = Image.new("RGBA", (w, h), fill + (0,))
+    body.putalpha(Image.fromarray((solid * 255).astype(np.uint8)))
+
+    draw_end = 0.62   # the outline is drawn stroke by stroke
+    # 0.62 -> 0.88 the line thickens until it has closed over the artwork
+    # 0.88 -> 1.00 the mark is painted solid
+    for i in range(frames):
+        t = (i + 1) / float(frames)
+        frame = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+        if t <= draw_end:
+            outline = draw_progress_mask(contours, w, h, t / draw_end, fill + (255,), stroke_w)
+        else:
+            grow = min(1.0, (t - draw_end) / 0.26)
+            steps = 1 + int(round(grow * 11))
+            wide = dilate_outline(contours, steps, spread=stroke_w * 0.9)
+            outline = draw_progress_mask(wide, w, h, 1.0, fill + (255,), stroke_w)
+        frame.alpha_composite(outline)
+        if t > draw_end:
+            paint = min(1.0, (t - draw_end) / 0.13 + 1e-6)
+            faded = body.copy()
+            faded.putalpha(faded.getchannel("A").point(lambda v: int(v * paint)))
+            frame.alpha_composite(faded)
+        frame.save(outdir / ("draw-%02d.png" % i))
+    return w, h
+
+
+def write_contour_json(path, contours):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps({"width": ART_W, "height": ART_H, "contours": contours},
+                               separators=(",", ":")), encoding="utf-8")
+
+
+def ring_polygon(size=720, radius=0.40, segments=180):
+    """Rotating ring outline used by the splash, lock screen and boot."""
+    s = size * 2
+    cx = cy = s / 2
+    r = s * radius
+    pts = []
+    for i in range(segments):
+        a = 2 * math.pi * i / segments
+        pts.append([round(cx + r * math.cos(a), 2), round(cy + r * math.sin(a), 2)])
+    return pts
+
+
+def ring_paths(outdir, size=720):
+    """Ring of the mark's own outline, exported as a path for QML outlines."""
+    outdir.mkdir(parents=True, exist_ok=True)
+    outlines = path_to_contours(circle_path(size / 2, size / 2, size * 0.40), resolution=size)
+    path = "".join("M" + "L".join("%.1f %.1f" % (x, y) for x, y in (poly + [poly[0]])) + "Z"
+                   for poly in outlines)
+    (outdir / "ring-path.json").write_text(json.dumps({"width": size, "height": size, "path": path}),
+                                           encoding="utf-8")
+    halo = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    hd = ImageDraw.Draw(halo)
+    r0 = size * 0.40
+    c0 = size / 2
+    hd.ellipse((c0 - r0, c0 - r0, c0 + r0, c0 + r0), outline=(0, 0, 0, 42), width=max(2, size // 200))
     for t in range(0, 360, 30):
         a = math.radians(t)
-        d.line((cx + (r - 4 * scale) * math.cos(a), cy + (r - 4 * scale) * math.sin(a),
-                cx + (r + 4 * scale) * math.cos(a), cy + (r + 4 * scale) * math.sin(a)),
-               fill=(255, 255, 255, 38), width=1 * scale)
-    d.arc((cx - r, cy - r, cx + r, cy + r), start=20, end=110, fill=(255, 255, 255, 240), width=4 * scale)
-    ring = im.resize((size, size), Image.LANCZOS)
-    ring.save(outdir / "ring.png")
-    return ring
+        hd.line((c0 + (r0 - 12) * math.cos(a), c0 + (r0 - 12) * math.sin(a),
+                 c0 + (r0 + 12) * math.cos(a), c0 + (r0 + 12) * math.sin(a)),
+                fill=(0, 0, 0, 34), width=max(1, size // 360))
+    head = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    ImageDraw.Draw(head).arc((c0 - r0, c0 - r0, c0 + r0, c0 + r0), start=20, end=110,
+                             fill=(0, 0, 0, 220), width=max(3, size // 100))
+    halo.alpha_composite(head.filter(ImageFilter.GaussianBlur(size / 120)))
+    halo.alpha_composite(head)
+    halo.save(outdir / "ring.png")
+    for old in outdir.glob("ring-[0-9][0-9].png"):
+        old.unlink()
+    ss = 2
+    for i in range(36):
+        im = Image.new("RGBA", (size * ss, size * ss), (0, 0, 0, 0))
+        d = ImageDraw.Draw(im)
+        r = size * ss * 0.40
+        c = size * ss / 2
+        d.ellipse((c - r, c - r, c + r, c + r), outline=(0, 0, 0, 60), width=5)
+        for t in range(0, 360, 30):
+            a = math.radians(t)
+            d.line((c + (r - 12) * math.cos(a), c + (r - 12) * math.sin(a),
+                    c + (r + 12) * math.cos(a), c + (r + 12) * math.sin(a)),
+                   fill=(0, 0, 0, 45), width=3)
+        head = Image.new("RGBA", im.size, (0, 0, 0, 0))
+        hd = ImageDraw.Draw(head)
+        start = i * 10
+        hd.arc((c - r, c - r, c + r, c + r), start=start, end=start + 78, fill=(0, 0, 0, 235), width=10)
+        im.alpha_composite(head.filter(ImageFilter.GaussianBlur(8)))
+        im.alpha_composite(head)
+        im.resize((size, size), Image.LANCZOS).save(outdir / ("ring-%02d.png" % i))
+    return path
+
+# ------------------------------------------------------------------- assets
+def write_wallpapers():
+    for name, dark in (("wolf-dark", True), ("wolf-light", False)):
+        base = IN / "wallpapers" / name
+        (base / "contents/images").mkdir(parents=True, exist_ok=True)
+        wp = wallpaper(dark=dark, with_text=True)
+        wp.save(base / "contents/images/1920x1080.png")
+        wp.resize((640, 360), Image.LANCZOS).save(base / "contents/screenshot.png")
+        wp.save(IN / "backgrounds" / (name + ".png"))
+    return wallpaper(dark=True, with_text=True), wallpaper(dark=False, with_text=True)
 
 
+def write_look_and_feel(dark_wp, light_wp):
+    lf = IN / "plasma/look-and-feel/org.wolf.desktop/contents"
+    (lf / "splash/images").mkdir(parents=True, exist_ok=True)
+    (lf / "previews").mkdir(parents=True, exist_ok=True)
+    paint_canvas((1920, 1080), WHITE, BLACK, 0.72).save(lf / "splash/images/background.jpg", quality=94)
+    dark_wp.resize((1080, 608), Image.LANCZOS).save(lf / "previews/preview.png")
+    light_wp.resize((1080, 608), Image.LANCZOS).save(lf / "previews/preview-light.png")
+    render_mark(560, BLACK).save(lf / "splash/images/logo.png")
+    ring_paths(lf / "splash/images", size=720)
+
+
+def write_sddm():
+    sddm = IN / "sddm/themes/wolf"
+    sddm.mkdir(parents=True, exist_ok=True)
+    paint_canvas((1920, 1080), BLACK, WHITE, 0.62).save(sddm / "background.jpg", quality=94)
+    render_mark(720, WHITE).save(sddm / "logo-mark.png")
+    avatar = Image.new("RGBA", (256, 256), (0, 0, 0, 0))
+    d = ImageDraw.Draw(avatar)
+    d.ellipse((4, 4, 252, 252), fill=(0, 0, 0, 255), outline=(255, 255, 255, 60), width=3)
+    av = render_mark(170, WHITE)
+    avatar.alpha_composite(av, (int(128 - av.width / 2), int(128 - av.height / 2)))
+    avatar.save(sddm / "avatar.png")
+    ring_paths(sddm, size=720)
+
+
+def wordmark_image(w=960, h=220, colour=BLACK):
+    img = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    f_word = font(104, "Regular")
+    f_sub = font(15, "Regular")
+    tw = tracked_width(d, "WOLF", f_word, 24)
+    draw_tracked(d, ((w - tw) / 2, 18), "WOLF", f_word, colour, 24)
+    d.rectangle(((w - 84) / 2, 150, (w + 84) / 2, 152), fill=colour)
+    sub = "PRIVATE BY DESIGN . 1.0.1"
+    sw = tracked_width(d, sub, f_sub, 6)
+    draw_tracked(d, ((w - sw) / 2, 168), sub, f_sub, colour, 6)
+    return img
+
+
+def write_plymouth(contours):
+    ply = IN / "plymouth/themes/wolf"
+    ply.mkdir(parents=True, exist_ok=True)
+    paint_canvas((1920, 1080), WHITE, BLACK, 0.60).save(ply / "bg.png")
+    render_mark(512, BLACK).save(ply / "logo.png")
+    render_mark(256, BLACK).save(ply / "mark-white.png")
+    write_boot_frames(ply, contours, frames=48, size=720, fill=BLACK)
+    wordmark_image(colour=BLACK).save(ply / "wordmark.png")
+    ring_paths(ply, size=720)
+
+
+def write_grub():
+    grub = IN / "grub/themes/wolf"
+    grub.mkdir(parents=True, exist_ok=True)
+    paint_canvas((1920, 1080), WHITE, BLACK, 0.72).save(grub / "bg.png")
+    render_mark(384, BLACK).save(grub / "logo.png")
+    render_mark(384, BLACK).save(BOOT / "grub-pc/logo.png")
+    paint_canvas((640, 480), WHITE, BLACK, 0.62).save(BOOT / "grub-pc/splash.png")
+    paint_canvas((640, 480), WHITE, BLACK, 0.62).save(BOOT / "syslinux_common/splash.png")
+
+
+def write_calamares():
+    cal = IN / "wolf/calamares/branding/wolf"
+    cal.mkdir(parents=True, exist_ok=True)
+    render_mark(420, BLACK).save(cal / "logo.png")
+    paint_canvas((1920, 1080), WHITE, BLACK, 0.72).resize((900, 506), Image.LANCZOS).save(cal / "welcome.png")
+    for n in (1, 2):
+        paint_canvas((1920, 1080), WHITE, BLACK, 0.66).resize((1120, 630), Image.LANCZOS).save(cal / ("slide%d.png" % n))
+
+
+# --------------------------------------------------------------------- icons
 def icon_svg(body, size=512):
     return ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" '
-            f'width="{size}" height="{size}">' + body + "</svg>")
+            'width="%d" height="%d">' % (size, size)) + body + "</svg>"
 
 
-def wolf_group(x, y, w, h, fill="#F4F6F8", opacity=1.0):
-    return (f'<g transform="translate({x},{y}) scale({w/1024:.6f},{h/768:.6f})" '
-            f'opacity="{opacity}"><path fill="{fill}" d="{WOLF_D}"/></g>')
-
-
-def app_tile_svg(inner, size=512):
-    body = ('<rect x="16" y="16" width="480" height="480" rx="112" fill="#0B0C0E"/>'
-            '<rect x="24" y="24" width="464" height="464" rx="104" fill="none" stroke="#FFFFFF" stroke-opacity="0.10" stroke-width="2"/>'
+def app_icon_svg(inner):
+    body = ('<rect x="0" y="0" width="512" height="512" rx="112" fill="#000000"/>'
+            '<rect x="10" y="10" width="492" height="492" rx="102" fill="none" stroke="#FFFFFF" stroke-opacity="0.10" stroke-width="2"/>'
             + inner)
-    return icon_svg(body, size)
+    return icon_svg(body)
 
 
 def folder_icon_svg(open_folder=False):
     if open_folder:
-        shape = ('<path d="M56 176 v-38 a30 30 0 0 1 30 -30 h138 l46 48 h176 a26 26 0 0 1 26 26 v34 H56 z" fill="#181A1E" stroke="#3B424B" stroke-width="3"/>'
-                 '<path d="M84 216 h404 l-42 196 a30 30 0 0 1 -30 24 H64 a30 30 0 0 1 -30 -30 V236 a20 20 0 0 1 20 -20 z" fill="#101215" stroke="#3B424B" stroke-width="3"/>')
+        shape = ('<path d="M56 176 v-38 a30 30 0 0 1 30 -30 h138 l46 48 h176 a26 26 0 0 1 26 26 v34 H56 z" fill="#1A1A1A"/>'
+                 '<path d="M84 216 h404 l-42 196 a30 30 0 0 1 -30 24 H64 a30 30 0 0 1 -30 -30 V236 a20 20 0 0 1 20 -20 z" fill="#000000"/>')
     else:
-        shape = ('<path d="M56 168 a30 30 0 0 1 30 -30 h138 l46 48 h186 a30 30 0 0 1 30 30 v236 a30 30 0 0 1 -30 30 H86 a30 30 0 0 1 -30 -30 z" fill="#17191D" stroke="#3B424B" stroke-width="3"/>'
-                 '<path d="M56 216 h400" stroke="#2B3138" stroke-width="2"/>')
-    return icon_svg(shape + wolf_group(150, 205, 212, 159, "#F4F6F8", 0.95))
+        shape = ('<path d="M56 168 a30 30 0 0 1 30 -30 h138 l46 48 h186 a30 30 0 0 1 30 30 v236 a30 30 0 0 1 -30 30 H86 a30 30 0 0 1 -30 -30 z" fill="#000000"/>'
+                 '<path d="M56 216 h400" stroke="#FFFFFF" stroke-opacity="0.10" stroke-width="2"/>')
+    return icon_svg(shape + mark_group(136, 214, 240, 180, "#FFFFFF", 0.96))
 
 
 def terminal_icon_svg():
-    body = ('<rect x="40" y="66" width="432" height="380" rx="34" fill="#0C0D0F" stroke="#3B424B" stroke-width="3"/>'
-            '<path d="M40 100 a34 34 0 0 1 34 -34 h364 a34 34 0 0 1 34 34 v30 H40 z" fill="#16181C"/>'
+    body = ('<rect x="40" y="66" width="432" height="380" rx="34" fill="#000000" stroke="#3B424B" stroke-width="3"/>'
+            '<path d="M40 100 a34 34 0 0 1 34 -34 h364 a34 34 0 0 1 34 34 v30 H40 z" fill="#121212"/>'
             '<circle cx="84" cy="98" r="7" fill="#E06C75"/><circle cx="110" cy="98" r="7" fill="#E3A64B"/><circle cx="136" cy="98" r="7" fill="#8FA6A0"/>'
-            '<rect x="76" y="322" width="86" height="7" rx="3.5" fill="#F4F6F8"/>'
+            '<rect x="76" y="322" width="86" height="7" rx="3.5" fill="#FFFFFF"/>'
             '<rect x="76" y="342" width="140" height="7" rx="3.5" fill="#7B858F"/>'
-            + wolf_group(266, 178, 156, 117, "#F4F6F8", 0.96))
+            + mark_group(240, 176, 200, 150, "#FFFFFF", 0.98))
     return icon_svg(body)
 
 
 def settings_icon_svg():
     teeth = []
     for i in range(12):
-        teeth.append(f'<rect x="244" y="42" width="24" height="44" rx="8" fill="#3A424B" transform="rotate({i*30} 256 256)"/>')
-    body = (''.join(teeth) +
-            '<circle cx="256" cy="256" r="142" fill="#20252B"/>'
-            '<circle cx="256" cy="256" r="112" fill="#0E1013"/>'
-            + wolf_group(150, 186, 212, 159, "#F4F6F8", 0.97))
+        teeth.append('<rect x="244" y="42" width="24" height="44" rx="8" fill="#3A424B" transform="rotate(%d 256 256)"/>' % (i * 30))
+    body = ("".join(teeth)
+            + '<circle cx="256" cy="256" r="142" fill="#0A0A0A"/>'
+            + '<circle cx="256" cy="256" r="112" fill="#000000"/>'
+            + mark_group(136, 196, 240, 180, "#FFFFFF", 0.98))
     return icon_svg(body)
 
 
-def start_icon_svg():
-    body = ('<circle cx="256" cy="256" r="228" fill="#0B0C0E" stroke="#FFFFFF" stroke-opacity="0.12" stroke-width="3"/>'
-            '<circle cx="256" cy="256" r="196" fill="none" stroke="#FFFFFF" stroke-opacity="0.18" stroke-width="1"/>'
-            + wolf_group(126, 156, 260, 195, "#F4F6F8", 1.0))
-    return icon_svg(body)
-
-
-def square_mark_png(size, dark_bg=True):
-    if dark_bg:
-        svg = app_tile_svg(wolf_group(86, 130, 340, 255))
-    else:
-        svg = icon_svg(wolf_group(40, 100, 432, 324))
-    png = cairosvg.svg2png(bytestring=svg.encode(), output_width=size, output_height=size)
-    return Image.open(io.BytesIO(png)).convert("RGBA")
+def menu_icon_svg():
+    """The black mark on a white disc: application menu, start button."""
+    return icon_svg('<circle cx="256" cy="256" r="236" fill="#FFFFFF"/>'
+                    + mark_group(101, 186, 310, 232, "#000000", 1.0))
 
 
 def write_icons():
     hicolor = ICO / "hicolor"
+    tile = app_icon_svg(mark_group(64, 104, 384, 288, "#FFFFFF"))
+    bare = icon_svg(mark_group(0, 0, 512, 384, "#FFFFFF"))
     for s in (16, 24, 32, 48, 64, 128, 256, 512):
         d = hicolor / str(s) / "apps"
         d.mkdir(parents=True, exist_ok=True)
-        square_mark_png(s, dark_bg=True).save(d / "wolf-os.png")
-        square_mark_png(s, dark_bg=False).save(d / "wolf-os-white.png")
+        for name, svg in (("wolf-os.png", tile), ("wolf-os-white.png", bare)):
+            png = cairosvg.svg2png(bytestring=svg.encode(), output_width=s, output_height=s)
+            Image.open(io.BytesIO(png)).convert("RGBA").save(d / name)
 
     theme = ICO / "Wolf"
     apps = theme / "scalable" / "apps"
     places = theme / "scalable" / "places"
     apps.mkdir(parents=True, exist_ok=True)
     places.mkdir(parents=True, exist_ok=True)
-    (theme / "index.theme").write_text("""[Icon Theme]
-Name=Wolf
-Comment=Monochrome WOLF icon theme
-Inherits=breeze-dark
-Directories=scalable/apps,scalable/places
-
-[scalable/apps]
-Size=512
-Type=Scalable
-MinSize=16
-MaxSize=512
-Context=Applications
-
-[scalable/places]
-Size=512
-Type=Scalable
-MinSize=16
-MaxSize=512
-Context=Places
-""", encoding="utf-8")
+    (theme / "index.theme").write_text(
+        "[Icon Theme]\nName=Wolf\nComment=Monochrome WOLF icon theme\n"
+        "Inherits=breeze-dark\nDirectories=scalable/apps,scalable/places\n\n"
+        "[scalable/apps]\nSize=512\nType=Scalable\nMinSize=16\nMaxSize=512\nContext=Applications\n\n"
+        "[scalable/places]\nSize=512\nType=Scalable\nMinSize=16\nMaxSize=512\nContext=Places\n",
+        encoding="utf-8")
 
     icons = {
-        "wolf-os.svg": start_icon_svg(),
-        "start-here-kde.svg": start_icon_svg(),
-        "start-here.svg": start_icon_svg(),
+        "wolf-os.svg": menu_icon_svg(),
+        "start-here-kde.svg": menu_icon_svg(),
+        "start-here.svg": menu_icon_svg(),
+        "distributor-logo-wolf.svg": menu_icon_svg(),
         "system-file-manager.svg": folder_icon_svg(),
         "org.kde.dolphin.svg": folder_icon_svg(),
         "wolf-files.svg": folder_icon_svg(),
@@ -327,101 +571,36 @@ Context=Places
         "preferences-system.svg": settings_icon_svg(),
         "org.kde.systemsettings.svg": settings_icon_svg(),
         "wolf-settings.svg": settings_icon_svg(),
-        "distributor-logo-wolf.svg": start_icon_svg(),
         "applications-system.svg": settings_icon_svg(),
     }
     for name, svg in icons.items():
         (apps / name).write_text(svg, encoding="utf-8")
     for name in ("folder.svg", "folder-open.svg", "user-home.svg", "inode-directory.svg"):
-        (places / name).write_text(folder_icon_svg(open_folder=name == "folder-open.svg"), encoding="utf-8")
+        (places / name).write_text(folder_icon_svg(open_folder=(name == "folder-open.svg")), encoding="utf-8")
 
 
-def write_splash_assets():
-    wp = wallpaper(False, True)
-    IN.joinpath("wallpapers/wolf-dark/contents/images").mkdir(parents=True, exist_ok=True)
-    IN.joinpath("wallpapers/wolf-light/contents/images").mkdir(parents=True, exist_ok=True)
-    wp.save(IN / "wallpapers/wolf-dark/contents/images/1920x1080.png")
-    wp.resize((640, 360), Image.LANCZOS).save(IN / "wallpapers/wolf-dark/contents/screenshot.png")
-    wp.resize((640, 360), Image.LANCZOS).save(IN / "wallpapers/wolf-dark/contents/screenshot.png")
-    wpl = wallpaper(True, True)
-    wpl.save(IN / "wallpapers/wolf-light/contents/images/1920x1080.png")
-    wpl.resize((640, 360), Image.LANCZOS).save(IN / "wallpapers/wolf-light/contents/screenshot.png")
-    wp.save(IN / "backgrounds/wolf-dark.png")
-    wpl.save(IN / "backgrounds/wolf-light.png")
-
-    # look-and-feel splash assets
-    lf = IN / "plasma/look-and-feel/org.wolf.desktop/contents"
-    (lf / "splash/images").mkdir(parents=True, exist_ok=True)
-    (lf / "previews").mkdir(parents=True, exist_ok=True)
-    wp.save(lf / "splash/images/background.jpg", quality=92)
-    wp.resize((1080, 608), Image.LANCZOS).save(lf / "previews/preview.png")
-    mark = render_wolf(520)
-    mark.save(lf / "splash/images/logo.png")
-    ring = Image.open(IN / "plymouth/themes/wolf/ring.png") if (IN / "plymouth/themes/wolf/ring.png").exists() else None
-    if ring is None:
-        ring = centered_rings_frames(IN / "plymouth/themes/wolf", size=720)
-    ring.save(lf / "splash/images/ring.png")
-
-    # SDDM
-    sddm = IN / "sddm/themes/wolf"
-    sddm.mkdir(parents=True, exist_ok=True)
-    sddm_wp = wallpaper(False, False)
-    sddm_wp.save(sddm / "background.jpg", quality=93)
-    big = render_wolf(760)
-    big.save(sddm / "logo-mark.png")
-    ring.save(sddm / "ring.png")
-    avatar = Image.new("RGBA", (256, 256), (0, 0, 0, 0))
-    ad = ImageDraw.Draw(avatar)
-    ad.ellipse((8, 8, 248, 248), fill=(18, 20, 24, 255), outline=(255, 255, 255, 40), width=3)
-    av = render_wolf(196)
-    avatar.alpha_composite(av, (30, 42))
-    avatar.save(sddm / "avatar.png")
-
-    # Plymouth
-    ply = IN / "plymouth/themes/wolf"
-    ply.mkdir(parents=True, exist_ok=True)
-    ply_bg = wallpaper(False, False).filter(ImageFilter.GaussianBlur(2))
-    ply_bg.save(ply / "bg.png")
-    render_wolf(512).save(ply / "logo.png")
-    wordmark_image().save(ply / "wordmark.png")
-    centered_rings_frames(ply, frames=36, size=720)
-
-    # GRUB
-    grub = IN / "grub/themes/wolf"
-    grub.mkdir(parents=True, exist_ok=True)
-    wallpaper(False, False).save(grub / "bg.png")
-    render_wolf(384).save(grub / "logo.png")
-
-    # Calamares
-    cal = IN / "wolf/calamares/branding/wolf"
-    cal.mkdir(parents=True, exist_ok=True)
-    render_wolf(420).save(cal / "logo.png")
-    cal_bg = wallpaper(False, False)
-    cal_bg.resize((900, 560), Image.LANCZOS).save(cal / "welcome.png")
-    slide = cal_bg.resize((1120, 630), Image.LANCZOS)
-    for n, (cx, cy) in ((1, (0.70, 0.38)), (2, (0.30, 0.55))):
-        s = slide.copy()
-        s.save(cal / f"slide{n}.png")
-
-    # Firefox home logo
-    fh = IN / "wolf/firefox-home"
-    if fh.is_dir():
-        (fh / "logo.svg").write_text(WHITE_SVG.read_text(encoding="utf-8").replace("WOLF", "WOLF"), encoding="utf-8")
-
-
-def wordmark_image(w=960, h=220):
-    img = Image.new("RGBA", (w, h), (0, 0, 0, 0))
-    d = ImageDraw.Draw(img)
-    f_word = font(104, "Regular")
-    f_sub = font(15, "Regular")
-    tw = tracked_width(d, "WOLF", f_word, 24)
-    draw_tracked(d, ((w - tw) / 2, 18), "WOLF", f_word, WHITE, 24)
-    line_w = 84
-    d.rectangle(((w - line_w) / 2, 150, (w + line_w) / 2, 152), fill=SILVER)
-    sub = "PRIVATE BY DESIGN   ·   1.0.1"
-    sw = tracked_width(d, sub, f_sub, 6)
-    draw_tracked(d, ((w - sw) / 2, 168), sub, f_sub, STEEL, 6)
-    return img
+def write_fastfetch():
+    """Block art of the same wolf: white ink on the black terminal."""
+    dst = IN / "wolf/fastfetch/wolf.txt"
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    cols = 30
+    rows = max(8, int(round(cols / MARK_ASPECT * 0.50)))
+    art = render_mark(cols * 8, WHITE)
+    alpha = art.getchannel("A").resize((cols, rows), Image.LANCZOS)
+    ramp = " .:-=+*#%@"
+    lines = []
+    for y in range(rows):
+        row = []
+        for x in range(cols):
+            v = alpha.getpixel((x, y)) / 255.0
+            row.append(ramp[min(len(ramp) - 1, int(v * (len(ramp) - 1) + 0.5))])
+        lines.append("".join(row).rstrip())
+    while lines and not lines[0]:
+        lines.pop(0)
+    while lines and not lines[-1]:
+        lines.pop()
+    dst.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    return lines
 
 
 def write_branding_sources():
@@ -429,30 +608,36 @@ def write_branding_sources():
     dst.mkdir(parents=True, exist_ok=True)
     (dst / "wolf-mark-white.svg").write_text(WHITE_SVG.read_text(encoding="utf-8"), encoding="utf-8")
     (dst / "wolf-mark-black.svg").write_text(BLACK_SVG.read_text(encoding="utf-8"), encoding="utf-8")
-    palette = """WOLF palette
-ink      #08090A
-matte    #0E0F11
-panel    #141518
-white    #F4F6F8
-silver   #B9C2CC
-steel    #79828C
-amber    #E3A64B
-danger   #E06C75
-"""
-    (dst / "palette.txt").write_text(palette, encoding="utf-8")
+    (dst / "palette.txt").write_text("WOLF palette\nblack #000000\nwhite #FFFFFF\n", encoding="utf-8")
 
 
 def main():
-    write_branding_sources()
+    dark_wp, light_wp = write_wallpapers()
+    write_look_and_feel(dark_wp, light_wp)
+    write_sddm()
+    contours = mark_contours()
+    write_plymouth(contours)
+    write_grub()
+    write_calamares()
     write_icons()
-    write_splash_assets()
-    # wallpaper QML base image
+    write_fastfetch()
+    write_branding_sources()
+
     qml = IN / "plasma/wallpapers/org.wolf.roaring/contents/ui/images"
     qml.mkdir(parents=True, exist_ok=True)
-    wallpaper(False, False).save(qml / "backdrop.png")
-    render_wolf(760).save(qml / "wolf.png")
-    print("WOLF assets generated.")
+    paint_canvas((1920, 1080), BLACK, WHITE, 0.62).save(qml / "backdrop.png")
+    render_mark(760, WHITE).save(qml / "wolf.png")
+
+    splash = IN / "plasma/look-and-feel/org.wolf.desktop/contents/splash"
+    write_contour_json(splash / "wolf-path.json", contours)
+
+    fh = IN / "wolf/firefox-home"
+    if fh.is_dir():
+        (fh / "logo.svg").write_text(BLACK_SVG.read_text(encoding="utf-8"), encoding="utf-8")
+
+    print("WOLF assets generated from", BLACK_SVG.name, "-", len(contours), "contours")
 
 
 if __name__ == "__main__":
     main()
+

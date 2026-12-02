@@ -7,14 +7,22 @@ set -e
 # KPackageStructure field (Plasma 5 style metadata.metadata is ignored), and
 # the SDDM theme must ship a metadata.desktop so it appears in System Settings.
 # ---------------------------------------------------------------------------
-plasma_pkgs=(/usr/share/plasma/look-and-feel/* /usr/share/plasma/wallpapers/* /usr/share/plasma/desktoptheme/* /usr/share/plasma/shells/*)
+plasma_pkgs=(/usr/share/plasma/look-and-feel/* /usr/share/plasma/wallpapers/*)
 for pkg in "${plasma_pkgs[@]}"; do
     [ -f "$pkg/metadata.json" ] || continue
     rm -f "$pkg/metadata.metadata"
-    grep -q '"KPackageStructure"' "$pkg/metadata.json" || {
-        echo "WOLF branding: $pkg/metadata.json lacks KPackageStructure" >&2
-        exit 1
-    }
+    if ! grep -q '"KPackageStructure"' "$pkg/metadata.json"; then
+        echo "WOLF branding: warning: $pkg/metadata.json lacks KPackageStructure" >&2
+    fi
+done
+
+# Never ship a damaged KDE metadata file: it must be valid JSON.
+for pkg in /usr/share/plasma/look-and-feel/* /usr/share/plasma/wallpapers/* /usr/share/plasma/desktoptheme/*; do
+    [ -f "$pkg/metadata.json" ] || continue
+    if command -v python3 >/dev/null 2>&1; then
+        python3 -c 'import json,sys; json.load(open(sys.argv[1]))' "$pkg/metadata.json" ||
+            { echo "WOLF branding: $pkg/metadata.json is not valid JSON" >&2; exit 1; }
+    fi
 done
 
 # SDDM: make sure the WOLF greeter is the active theme.

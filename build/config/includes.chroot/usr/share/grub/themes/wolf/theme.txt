@@ -1,7 +1,7 @@
-# WOLF 1.0.1 GRUB theme - matte black, white wolf mark
+# WOLF 1.0.1 GRUB theme - white paper, black WOLF mark
 title-text: "WOLF 1.0.1"
 desktop-image: "bg.png"
-desktop-color: "#08090A"
+desktop-color: "#FFFFFF"
 
 + image {
     left = 44%
@@ -17,7 +17,7 @@ desktop-color: "#08090A"
     width = 100%
     align = "center"
     text = "PRIVATE BY DESIGN"
-    color = "#79828C"
+    color = "#000000"
 }
 
 + boot_menu {
@@ -25,8 +25,9 @@ desktop-color: "#08090A"
     top = 38%
     width = 64%
     height = 40%
-    item_color = "#9AA6B2"
-    selected_item_color = "#F4F6F8"
+    item_color = "#000000"
+    selected_item_color = "#000000"
+    selected_item_pixmap_style = "select_*.png"
     item_height = 36
     item_padding = 6
     item_spacing = 4
@@ -39,9 +40,9 @@ desktop-color: "#08090A"
     top = 84%
     width = 64%
     height = 10
-    text_color = "#08090A"
-    fg_color = "#F4F6F8"
-    bg_color = "#1A1D21"
-    border_color = "#3A4149"
+    text_color = "#FFFFFF"
+    fg_color = "#000000"
+    bg_color = "#D9D9D9"
+    border_color = "#000000"
     text = "Booting in %d seconds"
 }

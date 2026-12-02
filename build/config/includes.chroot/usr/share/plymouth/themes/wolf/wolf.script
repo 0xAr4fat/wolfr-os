@@ -1,29 +1,84 @@
-# WOLF 1.0.1 boot splash: animated wolf, rotating roar ring and wordmark.
-# Plymouth's script engine is callback driven: all animation happens in the
-# refresh callback, never in a blocking wait loop.
-Window.SetBackgroundTopColor(0.028, 0.032, 0.038);
-Window.SetBackgroundBottomColor(0.008, 0.009, 0.011);
+# WOLF 1.0.1 boot splash: white paper, the black WOLF mark being drawn
+# stroke by stroke, then filled in; rotating halo and wordmark follow.
+Window.SetBackgroundTopColor(1.0, 1.0, 1.0);
+Window.SetBackgroundBottomColor(0.96, 0.96, 0.96);
 
-# Full-screen backdrop (scaled to the current framebuffer).
 bg.image = Image("bg.png");
 bg.image = bg.image.Scale(Window.GetWidth(), Window.GetHeight());
 bg.sprite = Sprite(bg.image);
 bg.sprite.SetX(0);
 bg.sprite.SetY(0);
-bg.sprite.SetZ(-1000);
+bg.sprite.SetZ(1);
 
-logo.image = Image("logo.png");
-logo.w = Window.GetWidth() * 0.20;
-logo.h = logo.image.GetHeight() * (logo.w / logo.image.GetWidth());
-logo.image = logo.image.Scale(logo.w, logo.h);
-logo.x = (Window.GetWidth() - logo.w) / 2;
-logo.y = Window.GetHeight() * 0.34;
-logo.sprite = Sprite(logo.image);
-logo.sprite.SetX(logo.x);
-logo.sprite.SetY(logo.y);
-logo.sprite.SetZ(10);
+# The mark is drawn in 48 frames: outline strokes first, then paint.
+draw.size = Window.GetWidth() * 0.22;
+draw.images = [
+    Image("draw-00.png"),
+    Image("draw-01.png"),
+    Image("draw-02.png"),
+    Image("draw-03.png"),
+    Image("draw-04.png"),
+    Image("draw-05.png"),
+    Image("draw-06.png"),
+    Image("draw-07.png"),
+    Image("draw-08.png"),
+    Image("draw-09.png"),
+    Image("draw-10.png"),
+    Image("draw-11.png"),
+    Image("draw-12.png"),
+    Image("draw-13.png"),
+    Image("draw-14.png"),
+    Image("draw-15.png"),
+    Image("draw-16.png"),
+    Image("draw-17.png"),
+    Image("draw-18.png"),
+    Image("draw-19.png"),
+    Image("draw-20.png"),
+    Image("draw-21.png"),
+    Image("draw-22.png"),
+    Image("draw-23.png"),
+    Image("draw-24.png"),
+    Image("draw-25.png"),
+    Image("draw-26.png"),
+    Image("draw-27.png"),
+    Image("draw-28.png"),
+    Image("draw-29.png"),
+    Image("draw-30.png"),
+    Image("draw-31.png"),
+    Image("draw-32.png"),
+    Image("draw-33.png"),
+    Image("draw-34.png"),
+    Image("draw-35.png"),
+    Image("draw-36.png"),
+    Image("draw-37.png"),
+    Image("draw-38.png"),
+    Image("draw-39.png"),
+    Image("draw-40.png"),
+    Image("draw-41.png"),
+    Image("draw-42.png"),
+    Image("draw-43.png"),
+    Image("draw-44.png"),
+    Image("draw-45.png"),
+    Image("draw-46.png"),
+    Image("draw-47.png")
+];
+draw.scaled = [];
+for (i = 0; i < 48; i++)
+{
+    draw.scaled[i] = draw.images[i].Scale(
+        draw.size,
+        draw.images[i].GetHeight() * (draw.size / draw.images[i].GetWidth()));
+}
+draw.w = draw.size;
+draw.h = draw.scaled[0].GetHeight();
+draw.x = (Window.GetWidth() - draw.w) / 2;
+draw.y = Window.GetHeight() * 0.34;
+draw.sprite = Sprite(draw.scaled[0]);
+draw.sprite.SetX(draw.x);
+draw.sprite.SetY(draw.y);
+draw.sprite.SetZ(10);
 
-# Preload the rotating ring; each frame is a pre-scaled sprite image.
+# Rotating halo behind the mark.
 ring.size = Window.GetWidth() * 0.40;
 ring.images = [
     Image("ring-00.png").Scale(ring.size, ring.size),
@@ -65,7 +120,7 @@ ring.images = [
 ];
 ring.sprite = Sprite(ring.images[0]);
 ring.sprite.SetX((Window.GetWidth() - ring.size) / 2);
-ring.sprite.SetY(logo.y + logo.h / 2 - ring.size / 2);
+ring.sprite.SetY(draw.y + draw.h / 2 - ring.size / 2);
 ring.sprite.SetZ(5);
 
 word.image = Image("wordmark.png");
@@ -74,7 +129,7 @@ word.h = word.image.GetHeight() * (word.w / word.image.GetWidth());
 word.image = word.image.Scale(word.w, word.h);
 word.sprite = Sprite(word.image);
 word.sprite.SetX((Window.GetWidth() - word.w) / 2);
-word.sprite.SetY(logo.y + logo.h + Window.GetHeight() * 0.045);
+word.sprite.SetY(draw.y + draw.h + Window.GetHeight() * 0.045);
 word.sprite.SetZ(10);
 
 # Password and question prompts are drawn by this theme. Without these
@@ -92,7 +147,7 @@ fun password_hide ()
 
 fun password_show (prompt, bullets)
 {
-    password.prompt_image = Image.Text(prompt, 0.94, 0.95, 0.97);
+    password.prompt_image = Image.Text(prompt, 0.0, 0.0, 0.0);
     password.prompt.SetImage(password.prompt_image);
     password.prompt.SetX((Window.GetWidth() - password.prompt_image.GetWidth()) / 2);
     password.prompt.SetY(Window.GetHeight() * 0.78);
@@ -106,7 +161,7 @@ fun password_show (prompt, bullets)
     }
     if (bullets > 0)
     {
-        password.bullets_image = Image.Text(dots, 0.94, 0.95, 0.97);
+        password.bullets_image = Image.Text(dots, 0.0, 0.0, 0.0);
         password.bullets.SetImage(password.bullets_image);
         password.bullets.SetX((Window.GetWidth() - password.bullets_image.GetWidth()) / 2);
         password.bullets.SetY(Window.GetHeight() * 0.78 + 34);
@@ -121,7 +176,7 @@ fun password_show (prompt, bullets)
 
 fun question_show (question, answer)
 {
-    password.prompt_image = Image.Text(question + " " + answer, 0.94, 0.95, 0.97);
+    password.prompt_image = Image.Text(question + " " + answer, 0.0, 0.0, 0.0);
     password.prompt.SetImage(password.prompt_image);
     password.prompt.SetX((Window.GetWidth() - password.prompt_image.GetWidth()) / 2);
     password.prompt.SetY(Window.GetHeight() * 0.78);
@@ -140,24 +195,36 @@ Plymouth.SetDisplayQuestionFunction(question_show);
 Plymouth.SetDisplayNormalFunction(normal_show);
 
 frame = 0;
+draw.frame = 0;
+draw.speed = 2;
 
 fun refresh ()
 {
     frame = frame + 1;
 
-    if (frame < 30)
+    if (frame < 20)
     {
-        fade = frame / 30.0;
+        fade = frame / 20.0;
     }
     else
     {
         fade = 1.0;
     }
 
-    pulse = 0.90 + 0.10 * Math.Sin(frame / 18.0);
-    logo.sprite.SetOpacity(fade * pulse);
-    word.sprite.SetOpacity(fade * 0.92);
-    ring.sprite.SetOpacity(fade * 0.55);
+    # Advance the drawing, hold the finished mark, then continue turning.
+    if (frame % draw.speed == 0)
+    {
+        if (draw.frame < 47)
+        {
+            draw.frame = draw.frame + 1;
+        }
+        draw.sprite.SetImage(draw.scaled[draw.frame]);
+    }
+
+    pulse = 0.94 + 0.06 * Math.Sin(frame / 18.0);
+    draw.sprite.SetOpacity(fade * pulse);
+    word.sprite.SetOpacity(fade * (0.35 + 0.40 * draw.frame / 47.0));
+    ring.sprite.SetOpacity(fade * (0.30 + 0.35 * draw.frame / 47.0));
 
     idx = Math.Int(frame / 3) % 36;
     ring.sprite.SetImage(ring.images[idx]);
