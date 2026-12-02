@@ -1,0 +1,28 @@
+[General]
+Version=202
+EditableUrl=true
+ShowFullPath=true
+RememberOpenedTabs=false
+ShowSelectionToggle=false
+ShowZoomSlider=true
+
+[ContextMenu]
+ShowCopyMoveMenu=true
+
+[DetailsMode]
+ExpandableFolders=true
+PreviewSize=22
+
+[IconsMode]
+PreviewSize=80
+
+[KFileDialog Settings]
+Places Icons Auto-resize=false
+Places Icons Static Size=22
+
+[MainWindow]
+MenuBar=Disabled
+ToolBarsMovable=false
+
+[PreviewSettings]
+Plugins=audiothumbnail,blenderthumbnail,comicbookthumbnail,djvuthumbnail,ebookthumbnail,exrthumbnail,directorythumbnail,fontthumbnail,imagethumbnail,jpegthumbnail,kraorathumbnail,windowsexethumbnail,windowsimagethumbnail,mobithumbnail,opendocumentthumbnail,gsthumbnail,rawthumbnail,svgthumbnail,ffmpegthumbs

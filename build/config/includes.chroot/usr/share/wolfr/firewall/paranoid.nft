@@ -1,0 +1,44 @@
+#!/usr/sbin/nft -f
+# WOLFR OS firewall profile: paranoid
+flush ruleset
+
+table inet wolfr {
+    chain input {
+        type filter hook input priority 0; policy drop;
+
+        # loopback + established/related always allowed
+        iifname "lo" accept
+        ct state established,related accept
+        ct state invalid drop
+
+        # DHCPv4/DHCPv6 client replies
+        udp dport { 68, 546 } accept
+
+        # essential ICMP (path MTU, neighbor discovery)
+        ip protocol icmp icmp type { destination-unreachable, time-exceeded, parameter-problem } accept
+        meta nfproto ipv6 icmpv6 type { destination-unreachable, packet-too-big, time-exceeded, parameter-problem, nd-router-advert, nd-neighbor-solicit, nd-neighbor-advert } accept
+
+        # allow local-network file/media discovery at home & work only
+
+        counter
+    }
+
+    chain forward {
+        type filter hook forward priority 0; policy drop;
+    }
+
+    chain output {
+        type filter hook output priority 0; policy accept;
+
+        # DHCP and IPv6 neighbour discovery must still work even though
+        # discovery broadcasts and multicast leaks are blocked below.
+        udp sport 68 udp dport 67 accept
+        udp sport 546 udp dport 547 accept
+        meta nfproto ipv6 icmpv6 type { nd-router-solicit, nd-neighbor-solicit, nd-neighbor-advert } accept
+
+        ip daddr { 224.0.0.0/4, 255.255.255.255 } drop
+        ip6 daddr ff00::/8 drop
+        udp dport { 5353, 5355, 1900, 3702, 137, 138 } drop
+        counter
+    }
+}

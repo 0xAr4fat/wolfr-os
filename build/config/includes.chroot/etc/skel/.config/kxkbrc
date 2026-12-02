@@ -1,0 +1,9 @@
+[Layout]
+Use=true
+LayoutList=us
+Model=pc105
+
+[Layout][us]
+DisplayName=English (US)
+
+[Options]

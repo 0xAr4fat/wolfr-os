@@ -1,0 +1,27 @@
+#!/bin/sh
+# WOLFR OS installer launcher: Calamares with WOLFR branding.
+set -u
+export QT_AUTO_SCREEN_SCALE_FACTOR=1
+export QT_QPA_PLATFORM=xcb
+
+if command -v xhost >/dev/null 2>&1; then
+    xhost +si:localuser:root >/dev/null 2>&1 || true
+fi
+
+# Live sessions get a narrowly scoped NOPASSWD rule for Calamares. Use the
+# live medium itself as the condition, not `sudo -l`: listing privileges
+# succeeds for ordinary sudoers too, but a passwordless execution would not.
+if { [ -d /run/live ] || grep -qw 'boot=live' /proc/cmdline 2>/dev/null; } && sudo -n /usr/bin/calamares --version >/dev/null 2>&1; then
+    sudo -n /usr/bin/calamares
+else
+    # Installed systems, and live sessions whose sudo rule is missing, use
+    # PolicyKit so the user still gets an authorisation prompt rather than a
+    # silent failure.
+    pkexec /usr/bin/calamares
+fi
+status=$?
+
+if command -v xhost >/dev/null 2>&1; then
+    xhost -si:localuser:root >/dev/null 2>&1 || true
+fi
+exit "$status"

@@ -1,0 +1,46 @@
+#!/bin/bash
+# WOLFR OS: identity
+set -e
+
+# /etc/os-release is normally a symlink to /usr/lib/os-release on Debian.
+# Replace it with a regular file so this branding survives package upgrades
+# and so the two copies cannot diverge.
+rm -f /etc/os-release
+cat > /etc/os-release <<'OSR'
+NAME="WOLFR OS"
+PRETTY_NAME="WOLFR OS 1.0"
+VERSION="1.0 (Trixie)"
+VERSION_ID="13"
+VERSION_CODENAME=trixie
+ID=wolfr
+ID_LIKE=debian
+ANSI_COLOR="0;34"
+HOME_URL="https://wolfr-os.org/"
+DOCUMENTATION_URL="https://wolfr-os.org/docs/"
+SUPPORT_URL="https://www.debian.org/support"
+BUG_REPORT_URL="https://wolfr-os.org/issues/"
+LOGO=wolfr-os
+DEBIAN_CODENAME=trixie
+OSR
+chmod 0644 /etc/os-release
+
+rm -f /usr/lib/os-release
+install -m 0644 /etc/os-release /usr/lib/os-release
+
+cat > /etc/lsb-release <<'LSB'
+DISTRIB_ID=WOLFR
+DISTRIB_RELEASE=1.0
+DISTRIB_CODENAME=trixie
+DISTRIB_DESCRIPTION="WOLFR OS 1.0"
+LSB
+chmod 0644 /etc/lsb-release
+
+cat > /etc/issue <<'ISSUE'
+WOLFR OS 1.0
+\l
+
+Privacy by design. Type your username and password to sign in.
+ISSUE
+chmod 0644 /etc/issue
+
+exit 0

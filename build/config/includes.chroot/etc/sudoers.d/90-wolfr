@@ -1,0 +1,8 @@
+# WOLFR OS sudo defaults
+Defaults env_reset
+Defaults env_keep += "DISPLAY XAUTHORITY"
+Defaults use_pty
+Defaults timestamp_timeout=5
+Defaults passwd_tries=3
+Defaults logfile=/var/log/sudo.log
+Defaults secure_path="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"

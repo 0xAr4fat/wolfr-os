@@ -1,0 +1,72 @@
+name: Build WOLFR OS ISO
+
+on:
+  workflow_dispatch:
+  push:
+    tags: [ "v*" ]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: iso-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  iso:
+    name: Build live ISO (Debian 13)
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # GitHub runners ship with large preinstalled toolchains and only a
+      # few GB free. A KDE live-build needs ~20 GB for chroot + binary +
+      # squashfs, so reclaim the space before starting.
+      - name: Free disk space
+        run: |
+          set -eux
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android \
+            /opt/hostedtoolcache /usr/local/.ghcup /usr/local/share/boost \
+            /opt/az /usr/share/swift || true
+          sudo apt-get clean
+          docker system prune -af --volumes || true
+          df -h /
+          avail_kb=$(df -Pk / | awk 'NR==2 {print $4}')
+          avail_gib=$((avail_kb / 1024 / 1024))
+          echo "Free space: ${avail_gib} GiB"
+          if [ "$avail_gib" -lt 20 ]; then
+            echo "::error::Only ${avail_gib} GiB free on the runner - need about 20 GiB."
+            exit 1
+          fi
+
+      # Build inside Debian 13, not the Ubuntu runner. The container needs
+      # --privileged for debootstrap, chroot and loop devices.
+      - name: Build ISO in Debian 13 container
+        run: |
+          set -eux
+          mkdir -p out
+          docker build --pull -t wolfr-build -f buildenv/Dockerfile .
+          docker run --privileged --rm \
+            -v "$PWD":/wolfr \
+            -v "$PWD/out":/out \
+            -e DEBIAN_FRONTEND=noninteractive \
+            wolfr-build
+
+      - name: Inspect output
+        run: |
+          set -eux
+          ls -lh out/
+          cat out/*.sha256
+
+      - name: Upload ISO artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: wolfr-os-1.0-amd64-iso
+          path: |
+            out/*.iso
+            out/*.sha256
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7

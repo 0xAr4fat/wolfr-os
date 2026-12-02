@@ -1,0 +1,79 @@
+#!/bin/bash
+# WOLFR OS first-boot wizard: firewall profile choice + privacy tour.
+# Runs once per system; safe to skip (re-offers next login, max 3 attempts).
+set -uo pipefail
+
+# Live media is disposable: do not ask the live user to configure the
+# installed system. The wizard runs on the first installed-system login.
+if [ -d /run/live ] || grep -qw 'boot=live' /proc/cmdline 2>/dev/null; then
+  exit 0
+fi
+
+STATE_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/wolfr"
+MARKER="$STATE_DIR/firstboot-complete"
+ATTEMPTS="$STATE_DIR/firstboot-attempts"
+
+[ -f "$MARKER" ] && exit 0
+[ -d "$STATE_DIR" ] || mkdir -p "$STATE_DIR" 2>/dev/null || true
+
+count=0
+[ -f "$ATTEMPTS" ] && count="$(cat "$ATTEMPTS" 2>/dev/null || echo 0)"
+count=$((count + 1))
+echo "$count" > "$ATTEMPTS" 2>/dev/null || true
+[ "$count" -gt 3 ] && exit 0   # do not nag forever
+
+# Installed systems use PolicyKit (the KDE polkit agent is present). The
+# live-session NOPASSWD rules are not consulted here because this wizard
+# deliberately does nothing on live media.
+SYSTEM_ELEVATE="pkexec"
+FIREWALL_ELEVATE="$SYSTEM_ELEVATE"
+UPDATES_ELEVATE="$SYSTEM_ELEVATE"
+
+# --- welcome ---------------------------------------------------------------
+zenity --info \
+  --title="Welcome to WOLFR OS" --width=520 \
+  --text=$'Welcome to <b>WOLFR OS</b> — privacy-first, low-RAM, high-security.\n\nThree quick choices and you are ready:\n\n1. Firewall profile\n2. Automatic security updates\n3. Privacy overview' || exit 0
+
+# --- firewall profile ------------------------------------------------------
+profile="$(zenity --list \
+  --title="Firewall profile" --width=560 --height=420 \
+  --text=$'Choose how this device behaves on networks.\nYou can change this anytime from the WOLFR Firewall app.' \
+  --radiolist --print-column=2 --column="" --column="Profile" --column="Description" \
+  TRUE  "Home"     "Trusted network — local discovery packets allowed" \
+  FALSE "Work"     "Office network — minimal discovery packets" \
+  FALSE "Public"   "Cafes, airports — nothing inbound" \
+  FALSE "Paranoid" "Maximum protection — multicast leaks blocked" \
+  2>/dev/null)" || exit 0
+
+if [ -n "${profile:-}" ]; then
+  profile="$(printf '%s' "$profile" | tr '[:upper:]' '[:lower:]')"
+  $FIREWALL_ELEVATE /usr/local/bin/wolfr-firewall "$profile" 2>/dev/null \
+    || zenity --error --text="Could not apply firewall profile — run 'wolfr-firewall $profile' in a terminal." 2>/dev/null
+fi
+
+# --- automatic updates -----------------------------------------------------
+update_choice="$(zenity --list \
+  --title="Automatic security updates" --width=560 --height=360 \
+  --text=$'Automatic Debian <b>security</b> updates are enabled by default.\nChoose explicitly; closing this window keeps them enabled.' \
+  --radiolist --print-column=2 --column="" --column="Choice" --column="Description" \
+  TRUE  "Keep enabled" "Recommended — security fixes install automatically" \
+  FALSE "Disable"      "You will apply updates manually" \
+  2>/dev/null)" || exit 0
+
+if [ "${update_choice:-}" = "Disable" ]; then
+  if $UPDATES_ELEVATE /usr/local/bin/wolfr-updates-disable; then
+    echo "user-disabled" > "$STATE_DIR/updates-disabled"
+  else
+    zenity --warning --title="Updates unchanged" --width=480 \
+      --text="Automatic security updates were left enabled because the change was not authorised." 2>/dev/null || true
+  fi
+fi
+
+# --- privacy overview ------------------------------------------------------
+zenity --info \
+  --title="Your privacy on WOLFR OS" --width=560 \
+  --text=$'<b>Already active — no action needed:</b>\n\n• Local DNS resolver (unbound) — no third-party DNS provider\n• MAC address randomization on every network\n• Strict tracking protection + uBlock Origin in Firefox\n• Default-deny firewall\n• Telemetry disabled by default (popcon, KDE feedback, Baloo)\n• Security updates come from the Debian security archive\n\n<b>Android development:</b> run <b>wolfr-sdk bootstrap</b> in a terminal, then plug in a device (adb / fastboot; scrcpy via Flatpak). No emulator, by policy.' 2>/dev/null
+
+mkdir -p "$STATE_DIR" 2>/dev/null || true
+touch "$MARKER" 2>/dev/null || true
+exit 0

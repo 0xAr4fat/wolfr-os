@@ -1,0 +1,9 @@
+build/chroot/
+build/image/
+build/cache/
+build/local-repo/
+build/.build/
+*.iso
+*.iso.sha256
+__pycache__/
+*.pyc

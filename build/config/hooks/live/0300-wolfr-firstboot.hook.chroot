@@ -1,0 +1,40 @@
+#!/bin/bash
+# WOLFR OS: prepare first-boot state and live-session desktop helpers
+set -e
+
+mkdir -p /var/lib/wolfr
+chmod 755 /var/lib/wolfr
+[ -f /var/lib/wolfr/firewall-profile ] || echo home > /var/lib/wolfr/firewall-profile
+chmod 0644 /var/lib/wolfr/firewall-profile
+
+# Ensure WOLFR helpers are executable
+chmod 0755 /usr/local/bin/wolfr-firstboot || true
+chmod 0755 /usr/local/bin/wolfr-desktop-apply || true
+chmod 0755 /usr/local/bin/wolfr-firewall || true
+chmod 0755 /usr/local/bin/wolfr-firewall-gui || true
+chmod 0755 /usr/local/bin/wolfr-install || true
+chmod 0755 /usr/local/bin/wolfr-live-test || true
+chmod 0755 /usr/local/bin/wolfr-sdk || true
+chmod 0755 /usr/local/bin/wolfr-settings || true
+chmod 0755 /usr/local/bin/wolfr-terminal || true
+chmod 0755 /usr/local/bin/wolfr-update || true
+chmod 0755 /usr/local/bin/wolfr-updates-disable || true
+
+# Live session: put Install and Live Test launchers on the default desktop.
+install -d -m 0755 /etc/skel/Desktop
+if [ -f /usr/share/wolfr/wolfr-install.desktop ]; then
+    install -Dm0755 /usr/share/wolfr/wolfr-install.desktop /etc/skel/Desktop/wolfr-install.desktop
+fi
+if [ -f /usr/share/wolfr/wolfr-live-test.desktop ]; then
+    install -Dm0755 /usr/share/wolfr/wolfr-live-test.desktop /etc/skel/Desktop/wolfr-live-test.desktop
+fi
+
+# The live test launcher is useful in the live menu too.
+if [ -f /usr/share/wolfr/wolfr-live-test.desktop ]; then
+    install -Dm0644 /usr/share/wolfr/wolfr-live-test.desktop /usr/share/applications/wolfr-live-test.desktop
+fi
+
+chmod 0644 /usr/share/applications/wolfr-*.desktop 2>/dev/null || true
+chmod 0644 /etc/xdg/autostart/wolfr-*.desktop 2>/dev/null || true
+
+exit 0

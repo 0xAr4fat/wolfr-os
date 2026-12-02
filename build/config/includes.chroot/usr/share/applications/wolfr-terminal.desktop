@@ -1,0 +1,14 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=WOLFR Terminal
+GenericName=Terminal
+Comment=Command line with WOLFR defaults
+Exec=konsole --profile WOLFR
+TryExec=konsole
+Icon=utilities-terminal
+Terminal=false
+Categories=System;TerminalEmulator;Utility;
+Keywords=terminal;console;shell;command;wolf;wolfr;
+StartupNotify=true
+StartupWMClass=konsole

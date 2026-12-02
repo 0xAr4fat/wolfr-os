@@ -1,0 +1,13 @@
+#!/bin/bash
+# WOLFR OS: privacy defaults
+set -e
+# no telemetry daemons
+systemctl disable popularity-contest.service 2>/dev/null || true
+# mDNS/device discovery off by default (privacy + attack surface)
+systemctl disable avahi-daemon.service avahi-daemon.socket 2>/dev/null || true
+systemctl disable cups-browsed.service 2>/dev/null || true
+# Tor is opt-in only: no anonymising proxy starts without the user asking.
+systemctl disable tor.service 2>/dev/null || true
+# KDE feedback off system-wide (files shipped via includes)
+# keep PackageKit available for Discover, but no offline-update auto-spawn
+systemctl mask packagekit-offline-update.service 2>/dev/null || true

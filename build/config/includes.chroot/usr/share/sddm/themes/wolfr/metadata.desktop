@@ -1,0 +1,15 @@
+[SddmGreeterTheme]
+Name=WOLFR OS
+Description=WOLFR OS privacy-first login theme
+Author=WOLFR OS Project
+Copyright=(c) 2026 WOLFR OS Project
+License=GPL-3.0+
+Type=sddm-theme
+Version=1.0
+Website=https://wolfr-os.org
+Screenshot=background.jpg
+MainScript=Main.qml
+ConfigFile=theme.conf
+Theme-Id=wolfr
+Theme-API=2.0
+QtVersion=6

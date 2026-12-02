@@ -1,0 +1,11 @@
+[Daemon]
+Autolock=true
+LockGrace=0
+Timeout=5
+
+[Greeter]
+WallpaperPlugin=org.kde.image
+
+[Greeter][Wallpaper][org.kde.image][General]
+Image=/usr/share/backgrounds/wolfr-dark.png
+PreviewImage=/usr/share/backgrounds/wolfr-dark.png

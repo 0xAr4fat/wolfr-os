@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=WOLFR Desktop Defaults
+Comment=Apply the WOLFR look and feel on first login
+Exec=/usr/local/bin/wolfr-desktop-apply
+Icon=wolfr-os
+Terminal=false
+NoDisplay=true
+OnlyShowIn=KDE;
+X-KDE-autostart-after=panel

@@ -1,0 +1,133 @@
+#!/bin/bash
+# WOLFR OS live test: read-only hardware and privacy check, no installation.
+set -u
+export LC_ALL=C
+
+is_live() {
+    [ -d /run/live ] && return 0
+    grep -q 'boot=live' /proc/cmdline 2>/dev/null
+}
+
+have() { command -v "$1" >/dev/null 2>&1; }
+
+report() {
+    local out="$1"
+    {
+        echo "WOLFR OS — LIVE TEST"
+        echo "====================="
+        echo
+        echo "Session"
+        echo "  Date:        $(date '+%Y-%m-%d %H:%M:%S %Z')"
+        echo "  Kernel:      $(uname -srm)"
+        echo "  Machine:     $(cat /sys/devices/virtual/dmi/id/product_name 2>/dev/null || echo unknown)"
+        if is_live; then
+            echo "  Mode:        LIVE (read-only; nothing is installed)"
+            echo "  Medium:      $(lsblk -no NAME,LABEL,SIZE,TRAN 2>/dev/null | awk 'tolower($0) ~ /wolfr|usb/ {print; exit}' || echo unknown)"
+        else
+            echo "  Mode:        INSTALLED SYSTEM (this test is read-only)"
+        fi
+        echo
+        echo "Processor and memory"
+        echo "  CPU:         $(lscpu 2>/dev/null | awk -F: '/Model name/ {gsub(/^ +| +$/,"",$2); print $2; exit}' || echo unknown)"
+        echo "  Cores:       $(nproc 2>/dev/null || echo unknown)"
+        echo "  RAM:         $(free -h 2>/dev/null | awk '/^Mem:/ {print $2 " total, " $7 " available"}' || echo unknown)"
+        echo "  Swap:        $(free -h 2>/dev/null | awk '/^Swap:/ {print $2}' || echo unknown)"
+        if [ -r /sys/block/zram0/disksize ]; then
+            zram_bytes=$(cat /sys/block/zram0/disksize 2>/dev/null || echo 0)
+            zram_kb=$(( ${zram_bytes:-0} / 1024 ))
+            echo "  zram0:       $((zram_kb / 1024)) MiB compressed RAM swap"
+        else
+            echo "  zram0:       not active"
+        fi
+        echo
+        echo "Graphics and display"
+        if have lspci; then
+            lspci -nnk 2>/dev/null | awk '/VGA compatible controller|3D controller|Display controller/ {print "  GPU:         " $0; found=1} END {if (!found) print "  GPU:         not detected"}'
+        else
+            echo "  GPU:         lspci not available"
+        fi
+        if have xrandr; then
+            echo "  Display:     $(xrandr --current 2>/dev/null | awk '/\*/ {print $1 " @ " $2; exit}' || echo unknown)"
+        fi
+        echo "  Session:     ${XDG_SESSION_TYPE:-unknown} / ${XDG_CURRENT_DESKTOP:-unknown}"
+        echo
+        echo "Audio"
+        if have aplay; then
+            echo "  Devices:     $(aplay -l 2>/dev/null | awk -F: '/^card [0-9]+/ {gsub(/^ +/,"",$2); print $2}' | paste -sd '; ' - || echo none)"
+        else
+            echo "  Devices:     aplay not available"
+        fi
+        if have pactl; then
+            echo "  Sound server: $(pactl info 2>/dev/null | awk -F: '/Server Name/ {gsub(/^ +/,"",$2); print $2; exit}' || echo unavailable)"
+        fi
+        echo
+        echo "Network"
+        if have nmcli; then
+            nmcli -t -f DEVICE,TYPE,STATE,CONNECTION device status 2>/dev/null | sed 's/^/  /' || echo "  NetworkManager: unavailable"
+        else
+            echo "  NetworkManager: nmcli not available"
+        fi
+        echo "  Default route: $(ip route 2>/dev/null | awk '/^default/ {print $0; exit}' || echo none)"
+        if have rfkill; then
+            echo "  Radios:"
+            rfkill list 2>/dev/null | sed 's/^/    /' || true
+        fi
+        echo
+        echo "Storage"
+        lsblk -o NAME,SIZE,TYPE,FSTYPE,MOUNTPOINTS 2>/dev/null | sed 's/^/  /' || echo "  lsblk unavailable"
+        echo
+        echo "Power and firmware"
+        if have upower; then
+            upower -e 2>/dev/null | head -3 | while read -r dev; do upower -i "$dev" 2>/dev/null | awk -v d="$dev" '/native-path|percentage|state/ {printf "  %s: %s\n", d, $0}'; done
+        fi
+        [ -d /sys/firmware/efi ] && echo "  Firmware:    UEFI" || echo "  Firmware:    BIOS/legacy"
+        if have mokutil; then
+            echo "  Secure Boot: $(mokutil --sb-state 2>/dev/null || echo unknown)"
+        fi
+        echo
+        echo "Privacy and firewall"
+        echo "  DNS:         $(awk '/^nameserver/ {print $2}' /etc/resolv.conf 2>/dev/null | paste -sd ' ' - || echo unknown)"
+        echo "  Firewall:    $(systemctl is-active nftables 2>/dev/null || echo unknown) (nftables; root needed to list rules)"
+        for svc in unbound nftables apparmor; do
+            echo "  $svc: $(systemctl is-active "$svc" 2>/dev/null || true)"
+        done
+        echo "  auto-updates: $(systemctl is-active apt-daily-upgrade.timer 2>/dev/null || true)"
+        echo "  MAC:         $(for iface in /sys/class/net/*; do [ "$(basename "$iface")" = lo ] && continue; cat "$iface/address" 2>/dev/null; done | sort -u | paste -sd ' ' - || echo unknown)"
+        echo
+        echo "No changes were made. This report is read-only."
+        if is_live; then
+            echo "Ready to install? Close this window and choose Install WOLFR OS."
+        fi
+    } > "$out" 2>&1
+}
+
+main() {
+    local tmp
+    tmp=$(mktemp) || exit 1
+    trap 'rm -f "$tmp"' EXIT
+    report "$tmp"
+
+    if [ "${1:-}" = "--check" ]; then
+        cat "$tmp"
+        return 0
+    fi
+
+    if have zenity; then
+        if is_live; then
+            # The live test is deliberately read-only. Installation is a
+            # separate desktop launcher, so closing this report never writes
+            # to disk and never launches Calamares by accident.
+            zenity --text-info --title="WOLFR OS Live Test" --width=820 --height=640 \
+                --filename="$tmp" --ok-label="Close" 2>/dev/null || true
+        else
+            zenity --text-info --title="WOLFR OS Hardware Test" --width=820 --height=640 \
+                --filename="$tmp" --ok-label="Close" 2>/dev/null || true
+        fi
+    elif have kdialog; then
+        kdialog --title "WOLFR OS Live Test" --textbox "$tmp" 820 640 2>/dev/null || true
+    else
+        cat "$tmp"
+    fi
+}
+
+main "$@"

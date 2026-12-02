@@ -1,0 +1,31 @@
+#!/bin/bash
+# WOLFR OS: configure Calamares for live ISO installs
+set -e
+
+mkdir -p /etc/calamares/branding /etc/calamares/modules
+
+# Authoritative WOLFR install config. Remove any calamares-settings-debian
+# leftovers first so stale Debian branding/modules cannot leak through.
+rm -rf /etc/calamares/branding/debian
+rm -f /etc/calamares/settings.conf
+rm -f /etc/calamares/modules/*
+
+cp -a /usr/share/wolfr/calamares/branding/wolfr /etc/calamares/branding/
+install -Dm0644 /usr/share/wolfr/calamares/settings.conf /etc/calamares/settings.conf
+cp -a /usr/share/wolfr/calamares/modules/. /etc/calamares/modules/
+
+# Install our branded desktop launcher (do NOT fall back to stock calamares.desktop,
+# which may carry Debian branding).
+install -Dm0644 /usr/share/wolfr/wolfr-install.desktop /usr/share/applications/wolfr-install.desktop
+
+# Hide the stock Calamares launcher to avoid duplicate/confusing entries.
+if [ -f /usr/share/applications/calamares.desktop ]; then
+    sed -i 's/^NoDisplay=.*/NoDisplay=true/; t; $aNoDisplay=true' /usr/share/applications/calamares.desktop || true
+fi
+
+chmod 0755 /usr/local/bin/wolfr-install
+chmod 0755 /usr/local/bin/wolfr-live-test
+chmod 0644 /etc/calamares/settings.conf
+chmod 0644 /etc/calamares/modules/*.conf 2>/dev/null || true
+
+exit 0

@@ -1,0 +1,66 @@
+#!/bin/sh
+# WOLFR OS: expose live-only test and installer launchers.
+
+. /usr/lib/live/config.sh
+
+Init ()
+{
+    pkg_is_installed "calamares" || exit 0
+    component_was_executed "wolfr-installer-icon" && exit 0
+    echo -n " wolfr-installer-icon"
+}
+
+Config ()
+{
+    [ -n "${LIVE_USERNAME}" ] || return 0
+
+    # live-config's stock 0040-sudo grants passwordless ALL. Replace it with
+    # the narrow rules below so ordinary admin actions still need the live
+    # password (`live`) while the installer and first-run tools stay smooth.
+    rm -f /etc/sudoers.d/live
+
+    home=$(getent passwd "${LIVE_USERNAME}" | cut -d: -f6)
+    group=$(id -gn "${LIVE_USERNAME}" 2>/dev/null || echo "${LIVE_USERNAME}")
+    [ -d "${home}" ] || return 0
+
+    install -d -m 0755 -o "${LIVE_USERNAME}" -g "${group}" \
+        "${home}/Desktop" "${home}/.local/share/applications"
+
+    for name in wolfr-live-test.desktop wolfr-install.desktop; do
+        src="/usr/share/wolfr/${name}"
+        [ -f "$src" ] || continue
+        cp "$src" "${home}/Desktop/${name}"
+        cp "$src" "${home}/.local/share/applications/${name}"
+        chown "${LIVE_USERNAME}:${group}" \
+            "${home}/Desktop/${name}" \
+            "${home}/.local/share/applications/${name}"
+        chmod 0755 "${home}/Desktop/${name}"
+        chmod 0644 "${home}/.local/share/applications/${name}"
+    done
+
+    # Narrow, live-only passwordless rules for the first-run tools. They are
+    # generated in the live session and never exist on an installed system.
+    case "${LIVE_USERNAME}" in
+        ''|*[!A-Za-z0-9._-]*) ;;
+        *)
+            printf '%s ALL=(root) NOPASSWD: /usr/bin/calamares, /usr/local/bin/wolfr-firewall, /usr/local/bin/wolfr-updates-disable\n' \
+                "${LIVE_USERNAME}" > /etc/sudoers.d/90-wolfr-live
+            chmod 0440 /etc/sudoers.d/90-wolfr-live
+            if ! visudo -cf /etc/sudoers.d/90-wolfr-live >/dev/null 2>&1; then
+                rm -f /etc/sudoers.d/90-wolfr-live
+            fi
+            ;;
+    esac
+
+    touch /var/lib/live/config/wolfr-installer-icon
+}
+
+# No kernel command-line options are needed by this component, but
+# live-config expects a Cmdline function to exist before calling it.
+Cmdline ()
+{
+    :
+}
+
+Init
+Config

@@ -1,0 +1,110 @@
+#!/bin/bash
+# WOLFR OS: enable and tighten the security stack
+set -e
+
+chmod 700 /root
+chmod 700 /home/* 2>/dev/null || true
+
+# Groups used by the installer's default account. Package maintainer
+# scripts do not create all of these on every Debian release, and useradd
+# fails if a requested group is absent.
+for group in cdrom floppy sudo audio dip video plugdev netdev lpadmin scanner bluetooth; do
+    if ! grep -q "^${group}:" /etc/group; then
+        groupadd --system "${group}" || true
+    fi
+done
+
+# Core services for the live session and installed system. sddm.service is
+# enabled but the graphical target is what actually starts the desktop; a
+# Debian minimal install otherwise defaults to multi-user.target.
+systemctl set-default graphical.target 2>/dev/null || true
+systemctl enable apparmor.service nftables.service 2>/dev/null || true
+systemctl enable sddm.service NetworkManager.service bluetooth.service unbound.service 2>/dev/null || true
+
+# Live-config only knows how to autologin into Plasma when the X session
+# manager alternative points at startplasma-x11.
+if [ -x /usr/bin/startplasma-x11 ] && command -v update-alternatives >/dev/null 2>&1; then
+    update-alternatives --install /usr/bin/x-session-manager x-session-manager \
+        /usr/bin/startplasma-x11 40 2>/dev/null || true
+    update-alternatives --set x-session-manager /usr/bin/startplasma-x11 2>/dev/null || true
+fi
+
+# Plasma ships its Wayland session as plasma.desktop and its X11 session as
+# plasmax11.desktop.  SDDM loads Wayland sessions first, so the names must be
+# swapped for X11 to be the first-run default while Wayland stays selectable.
+# Diversions keep these names stable across plasma-workspace upgrades.
+if [ -f /usr/share/wayland-sessions/plasma.desktop ] && \
+   [ ! -e /usr/share/wayland-sessions/plasma-wayland.desktop ]; then
+    dpkg-divert --package wolfr-os --divert /usr/share/wayland-sessions/plasma-wayland.desktop \
+        --rename /usr/share/wayland-sessions/plasma.desktop
+fi
+if [ -f /usr/share/xsessions/plasmax11.desktop ] && \
+   [ ! -e /usr/share/xsessions/plasmax11.desktop.wolfr-upstream ]; then
+    dpkg-divert --package wolfr-os --divert /usr/share/xsessions/plasmax11.desktop.wolfr-upstream \
+        --rename /usr/share/xsessions/plasmax11.desktop
+fi
+if [ -f /usr/share/xsessions/plasmax11.desktop.wolfr-upstream ] && \
+   [ ! -e /usr/share/xsessions/plasma.desktop ]; then
+    ln -s plasmax11.desktop.wolfr-upstream /usr/share/xsessions/plasma.desktop
+fi
+
+# First login must preselect the X11 session.  SDDM reads this state file
+# before the greeter appears; without it, index 0 is the Wayland entry.
+if getent passwd sddm >/dev/null 2>&1; then
+    install -d -o sddm -g sddm -m 0750 /var/lib/sddm
+    cat > /var/lib/sddm/state.conf <<'SDDM_STATE'
+[Last]
+Session=plasma.desktop
+SDDM_STATE
+    chown sddm:sddm /var/lib/sddm/state.conf
+    chmod 0600 /var/lib/sddm/state.conf
+fi
+
+# Firewall, SDK, installer and first-boot tools
+chmod 0755 /usr/local/bin/wolfr-firewall /usr/local/bin/wolfr-firewall-gui \
+           /usr/local/bin/wolfr-sdk /usr/local/bin/wolfr-firstboot \
+           /usr/local/bin/wolfr-install /usr/local/bin/wolfr-desktop-apply \
+           /usr/local/bin/wolfr-live-test /usr/local/bin/wolfr-update \
+           /usr/local/bin/wolfr-updates-disable 2>/dev/null || true
+
+# Password quality: libpwquality reads /etc/security/pwquality.conf (there
+# is no supported drop-in directory), and PAM must actually enable the module.
+chmod 0644 /etc/security/pwquality.conf 2>/dev/null || true
+if command -v pam-auth-update >/dev/null 2>&1; then
+    pam-auth-update --enable pwquality --force 2>/dev/null || true
+fi
+
+# Account ageing and hashing policy
+set_login_def() {
+    local key="$1" value="$2"
+    if grep -qE "^[#[:space:]]*${key}[[:space:]]" /etc/login.defs; then
+        sed -i -E "s|^[#[:space:]]*${key}[[:space:]].*|${key}\t${value}|" /etc/login.defs
+    else
+        printf '%s\t%s\n' "$key" "$value" >> /etc/login.defs
+    fi
+}
+if [ -f /etc/login.defs ]; then
+    set_login_def PASS_MAX_DAYS 365
+    set_login_def PASS_MIN_DAYS 1
+    set_login_def PASS_WARN_AGE 14
+    set_login_def UMASK 027
+    set_login_def HOME_MODE 0700
+    set_login_def ENCRYPT_METHOD YESCRYPT
+    set_login_def YESCRYPT_COST_FACTOR 11
+fi
+
+# sudo policy file must not be world-readable
+chmod 0440 /etc/sudoers.d/90-wolfr 2>/dev/null || true
+
+# No core dumps in home directories
+if [ -f /etc/security/limits.conf ]; then
+    grep -q '^\*.*hard.*core.*0' /etc/security/limits.conf || echo '*               hard    core            0' >> /etc/security/limits.conf
+fi
+
+# Build the locale declared in /etc/locale.gen so the live session and the
+# installed system start in en_US.UTF-8 instead of a bare C locale.
+if command -v locale-gen >/dev/null 2>&1; then
+    locale-gen
+fi
+
+exit 0

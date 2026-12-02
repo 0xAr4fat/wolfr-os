@@ -1,0 +1,16 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=WOLFR Files
+GenericName=File Manager
+Comment=Browse, organize, and manage your files
+Exec=dolphin %u
+TryExec=dolphin
+Icon=system-file-manager
+Terminal=false
+Categories=Qt;KDE;System;FileManager;Utility;
+Keywords=files;folders;file manager;dolphin;wolf;wolfr;
+MimeType=inode/directory;
+StartupNotify=true
+StartupWMClass=dolphin
+X-KDE-Protocols=file;ftp;sftp;smb;trash;

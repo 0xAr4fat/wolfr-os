@@ -1,0 +1,27 @@
+# WOLFR OS - everyday applications (office, media, creativity)
+libreoffice-writer
+libreoffice-calc
+libreoffice-impress
+libreoffice-kf6
+libreoffice-style-breeze
+thunderbird
+vlc
+libavcodec-extra
+gimp
+inkscape
+krita
+kcolorchooser
+kdegraphics-thumbnailers
+ffmpegthumbs
+sane-utils
+simple-scan
+sane-airscan
+kcalc
+kcharselect
+kgpg
+kleopatra
+kaddressbook
+korganizer
+ktorrent
+isoimagewriter
+webext-ublock-origin-firefox

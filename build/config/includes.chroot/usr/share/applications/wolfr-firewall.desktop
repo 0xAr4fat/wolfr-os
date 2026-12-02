@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=WOLFR Firewall
+GenericName=Network Firewall
+Comment=Choose a default-deny firewall profile for this network
+Exec=/usr/local/bin/wolfr-firewall-gui
+Icon=security-high
+Terminal=false
+Categories=System;Security;
+Keywords=firewall;network;privacy;nftables;security;
+StartupNotify=true

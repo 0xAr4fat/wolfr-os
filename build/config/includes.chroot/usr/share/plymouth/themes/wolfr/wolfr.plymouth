@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=WOLFR OS
+Description=WOLFR OS boot splash
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/wolfr
+ScriptFile=/usr/share/plymouth/themes/wolfr/wolfr.script

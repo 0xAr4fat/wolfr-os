@@ -1,0 +1,14 @@
+[Compositing]
+Enabled=true
+Backend=OpenGL
+OpenGLIsUnsafe=false
+LatencyPolicy=Low
+
+[Plugins]
+blurEnabled=true
+contrastEnabled=true
+slideEnabled=true
+scaleEnabled=true
+fadeEnabled=true
+magiclampEnabled=true
+wobblywindowsEnabled=false

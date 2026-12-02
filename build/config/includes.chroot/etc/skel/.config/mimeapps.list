@@ -1,0 +1,8 @@
+[Default Applications]
+inode/directory=wolfr-files.desktop
+application/x-directory=wolfr-files.desktop
+x-scheme-handler/terminal=wolfr-terminal.desktop
+
+[Added Associations]
+inode/directory=wolfr-files.desktop;org.kde.dolphin.desktop;
+application/x-directory=wolfr-files.desktop;org.kde.dolphin.desktop;

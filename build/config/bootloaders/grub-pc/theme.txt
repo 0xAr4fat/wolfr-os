@@ -1,0 +1,63 @@
+desktop-image: "splash.png"
+desktop-color: "#050a12"
+title-text: ""
+
++ image {
+    left = 42%
+    top = 6%
+    width = 15%
+    height = 20%
+    file = "logo.png"
+}
+
++ label {
+    left = 0
+    top = 26%
+    width = 100%
+    align = "center"
+    text = "WOLFR OS"
+    color = "#e8eef5"
+}
+
++ label {
+    left = 0
+    top = 32%
+    width = 100%
+    align = "center"
+    text = "PRIVATE BY DESIGN"
+    color = "#7fa8c6"
+}
+
++ boot_menu {
+    left = 15%
+    width = 70%
+    top = 42%
+    height = 34%
+    item_color = "#c8d4e0"
+    selected_item_color = "#ffffff"
+    item_height = 32
+    item_padding = 6
+    item_spacing = 6
+}
+
++ label {
+    left = 0
+    top = 84%
+    width = 100%
+    align = "center"
+    text = "Live test — nothing is installed until you launch Install WOLFR OS"
+    color = "#9db4c8"
+}
+
++ progress_bar {
+    id = "__timeout__"
+    left = 15%
+    top = 92%
+    width = 70%
+    height = 12
+    text_color = "#050a12"
+    fg_color = "#2f6690"
+    bg_color = "#1a2a38"
+    border_color = "#2f6690"
+    text = "Booting in %d seconds"
+}

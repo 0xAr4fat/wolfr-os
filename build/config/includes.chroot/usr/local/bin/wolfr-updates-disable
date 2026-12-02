@@ -1,0 +1,27 @@
+#!/bin/sh
+# Disable automatic security updates after an explicit user opt-out.
+# Debian schedules unattended upgrades through apt-daily*.timer, not the
+# (shutdown-only) unattended-upgrades.service.
+set -eu
+
+for unit in apt-daily.timer apt-daily-upgrade.timer unattended-upgrades.service; do
+    systemctl disable --now "$unit" >/dev/null 2>&1 || true
+done
+
+for unit in apt-daily.timer apt-daily-upgrade.timer; do
+    if systemctl is-enabled --quiet "$unit" 2>/dev/null; then
+        echo "ERROR: $unit is still enabled" >&2
+        exit 1
+    fi
+done
+# unattended-upgrades.service is static (a shutdown hook), so is-enabled
+# reports "static" and exits successfully even though it is not scheduled.
+# Only an actual enabled/enabled-runtime unit is a problem.
+case "$(systemctl is-enabled unattended-upgrades.service 2>/dev/null || true)" in
+    enabled|enabled-runtime)
+        echo "ERROR: unattended-upgrades.service is still enabled" >&2
+        exit 1
+        ;;
+esac
+exit 0
+

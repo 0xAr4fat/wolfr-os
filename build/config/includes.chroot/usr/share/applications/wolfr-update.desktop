@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=WOLFR Updates
+GenericName=System Updates
+Comment=Check for security updates
+Exec=konsole --hold -e /usr/local/bin/wolfr-update check
+Icon=wolfr-os
+Terminal=false
+Categories=System;

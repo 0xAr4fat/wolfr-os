@@ -1,0 +1,9 @@
+# WOLFR OS - local DNS, VPN, anonymity and anti-tracking
+unbound
+dns-root-data
+macchanger
+wireguard-tools
+openvpn
+network-manager-openvpn
+tor
+torsocks
