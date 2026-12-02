@@ -27,7 +27,6 @@ desktop-color: "#FFFFFF"
     height = 40%
     item_color = "#000000"
     selected_item_color = "#000000"
-    selected_item_pixmap_style = "select_*.png"
     item_height = 36
     item_padding = 6
     item_spacing = 4

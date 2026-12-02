@@ -30,7 +30,7 @@ Presentation
             wrapMode: Text.WordWrap
             width: 620
             horizontalAlignment: Text.AlignHCenter
-            color: "#F4F6F8"
+            color: "#1A1A1A"
             font.pixelSize: 15
         }
     }
@@ -53,7 +53,7 @@ Presentation
             wrapMode: Text.WordWrap
             width: 620
             horizontalAlignment: Text.AlignHCenter
-            color: "#F4F6F8"
+            color: "#1A1A1A"
             font.pixelSize: 15
         }
     }
