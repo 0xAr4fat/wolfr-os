@@ -17,7 +17,7 @@ libasound2-plugins
 alsa-utils
 pavucontrol
 pulseaudio-utils
-gstreamer1.0.1-pipewire
+gstreamer1.0-pipewire
 x11-xserver-utils
 mesa-utils
 plasma-discover

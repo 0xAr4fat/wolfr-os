@@ -30,4 +30,4 @@ libjpeg-dev
 libpng-dev
 libgl1-mesa-dev
 libsdl2-dev
-libusb-1.0.1-0-dev
+libusb-1.0-0-dev
