@@ -17,6 +17,7 @@ title-text: ""
     align = "center"
     text = "WOLF 1.0.1"
     color = "#000000"
+    font = "Unifont Regular 16"
 }
 
 + boot_menu {
@@ -25,6 +26,8 @@ title-text: ""
     width = 60%
     height = 40%
     item_color = "#9A9A9A"
+    item_font = "Unifont Regular 16"
+    selected_item_font = "Unifont Regular 16"
     selected_item_color = "#000000"
     item_height = 38
     item_padding = 8
@@ -39,6 +42,7 @@ title-text: ""
     align = "center"
     text = "Live test: nothing is installed until you launch Install WOLF"
     color = "#7A7A7A"
+    font = "Unifont Regular 16"
 }
 
 + progress_bar {

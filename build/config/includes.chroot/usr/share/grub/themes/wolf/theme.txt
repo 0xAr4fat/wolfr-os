@@ -20,6 +20,7 @@ desktop-color: "#FFFFFF"
     align = "center"
     text = "WOLF 1.0.1"
     color = "#000000"
+    font = "Unifont Regular 16"
 }
 
 # Unselected entries are grey, the current entry is solid black and bold,
@@ -30,6 +31,8 @@ desktop-color: "#FFFFFF"
     width = 60%
     height = 46%
     item_color = "#9A9A9A"
+    item_font = "Unifont Regular 16"
+    selected_item_font = "Unifont Regular 16"
     selected_item_color = "#000000"
     item_height = 38
     item_padding = 8
