@@ -30,6 +30,14 @@ src/
 
 ## Build
 
+Build locally on Debian 13 with `sudo ./build.sh`, or run the GitHub Actions
+workflow (`.github/workflows/build-iso.yml`) from the Actions tab. See
+[docs/GITHUB-ACTIONS.md](docs/GITHUB-ACTIONS.md) for details and ISO download
+instructions.
+
+### Local build
+
+
 > Building requires Debian/Ubuntu with live-build and enough disk space (~25 GB free recommended).
 
 ```bash
