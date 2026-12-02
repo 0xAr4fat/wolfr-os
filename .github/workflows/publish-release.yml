@@ -31,7 +31,6 @@ jobs:
           set -euo pipefail
           cd dl
           ls -lh
-          unzip -o wolfr-os-1.0-amd64-iso.zip
           ISO=$(ls -1 *.iso | head -n1)
           echo "ISO=$ISO"
           stat -c '%n %s bytes' "$ISO"
