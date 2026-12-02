@@ -1,0 +1,86 @@
+name: Publish ISO release
+
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: "Workflow run ID that contains the wolfr-os-1.0-amd64-iso artifact"
+        required: false
+        default: "46847753326"
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Download ISO artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: wolfr-os-1.0-amd64-iso
+          path: dl
+          run-id: ${{ inputs.run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Extract, split and describe
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd dl
+          ls -lh
+          unzip -o wolfr-os-1.0-amd64-iso.zip
+          ISO=$(ls -1 *.iso | head -n1)
+          echo "ISO=$ISO"
+          stat -c '%n %s bytes' "$ISO"
+          split -b 1500M -d -a 1 "$ISO" part.
+          ls -lh part.*
+          sha256sum "$ISO" > ISO.sha256
+          cat ISO.sha256
+          {
+            echo "WOLFR OS 1.0 - split ISO image"
+            echo
+            echo "The image was split because GitHub limits release assets to 2 GB."
+            echo "Reassemble and verify:"
+            echo
+            echo "  cat part.0 part.1 > wolfr-os-1.0-amd64.iso"
+            echo "  sha256sum -c ISO.sha256"
+            echo
+            echo "Flash to a USB drive (replace /dev/sdX):"
+            echo
+            echo "  sudo dd if=wolfr-os-1.0-amd64.iso of=/dev/sdX bs=4M status=progress conv=fsync"
+            echo
+            echo "Or on Windows, use Rufus / balenaEtcher on the reassembled ISO."
+          } > JOIN-AND-FLASH.txt
+          cat JOIN-AND-FLASH.txt
+
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: iso-1.0
+          name: WOLFR OS 1.0 (live ISO)
+          body: |
+            WOLFR OS 1.0 live/install ISO (Debian 13 trixie, KDE Plasma).
+
+            **This release contains a split copy of the ISO.** GitHub limits a
+            single release asset to 2 GB, so the 2.8 GiB image is provided as
+            `part.0` and `part.1`.
+
+            Reassemble and verify:
+
+            ```bash
+            cat part.0 part.1 > wolfr-os-1.0-amd64.iso
+            sha256sum -c ISO.sha256
+            ```
+
+            Flash with `dd`, Rufus or balenaEtcher (see `JOIN-AND-FLASH.txt`).
+          files: |
+            dl/part.0
+            dl/part.1
+            dl/ISO.sha256
+            dl/JOIN-AND-FLASH.txt
+          fail_on_unmatched_files: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
