@@ -1,7 +1,10 @@
+# WOLF live session: a freshly booted live desktop must never lock itself.
+# The old default (Autolock=true, Timeout=5) locked the session five seconds
+# after autologin, which looked like the greeter reappearing for no reason.
 [Daemon]
-Autolock=true
+Autolock=false
 LockGrace=0
-Timeout=5
+Timeout=900
 
 [Greeter]
 WallpaperPlugin=org.kde.image

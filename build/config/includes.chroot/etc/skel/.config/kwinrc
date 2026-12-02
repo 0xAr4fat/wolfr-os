@@ -1,7 +1,5 @@
 [Compositing]
 Enabled=true
-Backend=OpenGL
-OpenGLIsUnsafe=false
 LatencyPolicy=Low
 AnimationSpeed=3
 
