@@ -627,6 +627,7 @@ def main():
     qml.mkdir(parents=True, exist_ok=True)
     paint_canvas((1920, 1080), BLACK, WHITE, 0.62).save(qml / "backdrop.png")
     render_mark(760, WHITE).save(qml / "wolf.png")
+    write_contour_json(qml / "wolf-path.json", contours)
 
     splash = IN / "plasma/look-and-feel/org.wolf.desktop/contents/splash"
     write_contour_json(splash / "wolf-path.json", contours)

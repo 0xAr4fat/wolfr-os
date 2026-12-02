@@ -1,6 +1,10 @@
-/* WOLF Plasma splash - the black WOLF mark is drawn stroke by stroke on
- * white paper, then painted solid black. Same mark as the logo, the menu,
- * the wallpaper and the boot screens. */
+/* WOLF Plasma splash.
+ *
+ * The black WOLF mark is drawn line by line on white paper exactly as the
+ * real vector is authored: the contours come from wolf-path.json, produced
+ * by src/wolf-branding/generate-assets.py from logo/wolf-os.svg. When the
+ * last stroke lands, the shape is flooded with black paint and the wordmark
+ * fades in. */
 import QtQuick
 
 Rectangle {
@@ -9,8 +13,47 @@ Rectangle {
 
     property int stage: 0
     property bool introStarted: false
+    property bool markReady: false
     property real drawProgress: 0.0
     readonly property real progress: Math.max(0, Math.min(1, stage / 5))
+
+    // Stroke geometry, loaded from the generated contour file.
+    property var contours: []
+    property var lengths: []
+    property real totalLength: 1.0
+
+    function loadMark() {
+        var xhr = new XMLHttpRequest()
+        xhr.onreadystatechange = function () {
+            if (xhr.readyState !== XMLHttpRequest.DONE)
+                return
+            try {
+                var data = JSON.parse(xhr.responseText)
+                root.contours = data.contours || []
+                var lens = []
+                var total = 0
+                for (var i = 0; i < root.contours.length; ++i) {
+                    var poly = root.contours[i]
+                    var len = 0
+                    for (var j = 0; j < poly.length; ++j) {
+                        var a = poly[j]
+                        var b = poly[(j + 1) % poly.length]
+                        len += Math.sqrt(Math.pow(b[0] - a[0], 2) + Math.pow(b[1] - a[1], 2))
+                    }
+                    lens.push(len)
+                    total += len
+                }
+                root.lengths = lens
+                root.totalLength = total > 0 ? total : 1
+                root.markReady = true
+                canvas.requestPaint()
+            } catch (err) {
+                root.markReady = false
+            }
+        }
+        xhr.open("GET", Qt.resolvedUrl("wolf-path.json"))
+        xhr.send()
+    }
 
     Image {
         id: background
@@ -18,7 +61,7 @@ Rectangle {
         source: Qt.resolvedUrl("images/background.jpg")
         fillMode: Image.PreserveAspectCrop
         asynchronous: true
-        opacity: 0.6
+        opacity: 0.55
         scale: 1.04
 
         SequentialAnimation on scale {
@@ -29,49 +72,93 @@ Rectangle {
         }
     }
 
-    // The full drawing fades in behind the strokes.
-    Image {
-        id: drawnMark
+    /* Clockwise sweep: the outline is stroked up to drawProgress, then the
+       closed shape is filled. Corners stay crisp because the polygons are
+       the real contour, not a bitmap trace at display resolution. */
+    Canvas {
+        id: canvas
         anchors.centerIn: parent
         anchors.verticalCenterOffset: -52
-        width: Math.min(parent.width, parent.height) * 0.36
+        width: Math.min(parent.width, parent.height) * 0.44
         height: width * 0.75
-        source: Qt.resolvedUrl("images/logo.png")
-        fillMode: Image.PreserveAspectFit
-        asynchronous: true
-        opacity: drawProgress > 0.55 ? Math.min(1.0, (drawProgress - 0.55) * 1.6) : 0.0
-    }
+        antialiasing: true
+        renderTarget: Canvas.FramebufferObject
 
-    // The pen that draws it, then fades away.
-    Rectangle {
-        id: pen
-        width: 5
-        height: 5
-        radius: 2.5
-        color: "#000000"
-        opacity: root.stage > 0 && drawProgress < 0.99 ? 0.9 : 0.0
-        x: drawnMark.x + drawnMark.width * 0.30 + Math.sin(drawProgress * Math.PI * 3.1) * drawnMark.width * 0.24
-        y: drawnMark.y + drawnMark.height * 0.74 - drawProgress * drawnMark.height * 0.62
+        onPaint: {
+            var ctx = getContext("2d")
+            ctx.clearRect(0, 0, width, height)
+            if (!root.markReady || root.contours.length === 0)
+                return
 
-        SequentialAnimation on opacity {
-            running: true
-            loops: Animation.Infinite
-            NumberAnimation { from: 0.5; to: 1.0; duration: 620; easing.type: Easing.InOutSine }
-            NumberAnimation { from: 1.0; to: 0.5; duration: 620; easing.type: Easing.InOutSine }
+            var sx = width / 1024
+            var sy = height / 768
+            var budget = root.totalLength * Math.max(0.0, Math.min(1.0, root.drawProgress))
+            var lineWidth = Math.max(2, width * 0.011)
+
+            ctx.strokeStyle = "#000000"
+            ctx.fillStyle = "#000000"
+            ctx.lineWidth = lineWidth
+            ctx.lineJoin = "round"
+            ctx.lineCap = "round"
+
+            for (var i = 0; i < root.contours.length; ++i) {
+                var poly = root.contours[i]
+                if (budget <= 0)
+                    break
+                ctx.beginPath()
+                ctx.moveTo(poly[0][0] * sx, poly[0][1] * sy)
+                var left = budget
+                for (var j = 0; j < poly.length; ++j) {
+                    var a = poly[j]
+                    var b = poly[(j + 1) % poly.length]
+                    var dx = (b[0] - a[0]) * sx
+                    var dy = (b[1] - a[1]) * sy
+                    var seg = Math.sqrt(dx * dx + dy * dy)
+                    if (seg <= 0)
+                        continue
+                    if (seg <= left) {
+                        ctx.lineTo(b[0] * sx, b[1] * sy)
+                        left -= seg
+                    } else {
+                        var t = left / seg
+                        ctx.lineTo((a[0] + (b[0] - a[0]) * t) * sx,
+                                   (a[1] + (b[1] - a[1]) * t) * sy)
+                        left = 0
+                        break
+                    }
+                }
+                ctx.stroke()
+                budget = left
+            }
+
+            // Paint: flood the closed shape once the outline is complete.
+            if (root.drawProgress > 0.68) {
+                ctx.globalAlpha = Math.min(1.0, (root.drawProgress - 0.68) / 0.24)
+                ctx.beginPath()
+                for (var k = 0; k < root.contours.length; ++k) {
+                    var c = root.contours[k]
+                    ctx.moveTo(c[0][0] * sx, c[0][1] * sy)
+                    for (var m = 1; m < c.length; ++m)
+                        ctx.lineTo(c[m][0] * sx, c[m][1] * sy)
+                    ctx.closePath()
+                }
+                ctx.fill("evenodd")
+                ctx.globalAlpha = 1.0
+            }
         }
     }
 
     Text {
         id: wordmark
         anchors.horizontalCenter: parent.horizontalCenter
-        anchors.top: drawnMark.bottom
-        anchors.topMargin: 10
+        anchors.top: canvas.bottom
+        anchors.topMargin: 14
         text: "WOLF"
         color: "#000000"
         font.pixelSize: 44
         font.weight: Font.Light
         font.letterSpacing: 16
-        opacity: 0
+        opacity: Math.max(0, Math.min(1, (root.drawProgress - 0.72) / 0.2))
     }
 
     Text {
@@ -81,7 +168,7 @@ Rectangle {
         anchors.topMargin: 12
         text: "PRIVATE BY DESIGN · 1.0.1"
         color: "#000000"
-        opacity: 0.55
+        opacity: 0.55 * Math.max(0, Math.min(1, (root.drawProgress - 0.78) / 0.2))
         font.pixelSize: 10
         font.letterSpacing: 4
     }
@@ -110,35 +197,6 @@ Rectangle {
         }
     }
 
-    Row {
-        id: dots
-        anchors.horizontalCenter: parent.horizontalCenter
-        anchors.top: progressTrack.bottom
-        anchors.topMargin: 18
-        spacing: 9
-        opacity: 0
-
-        Repeater {
-            model: 3
-
-            Rectangle {
-                width: 5
-                height: 5
-                radius: 2.5
-                color: "#000000"
-
-                SequentialAnimation on opacity {
-                    running: true
-                    loops: Animation.Infinite
-                    PauseAnimation { duration: index * 320 }
-                    NumberAnimation { from: 0.2; to: 0.9; duration: 420 }
-                    NumberAnimation { from: 0.9; to: 0.2; duration: 780 }
-                    PauseAnimation { duration: 640 }
-                }
-            }
-        }
-    }
-
     Text {
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: parent.bottom
@@ -150,34 +208,27 @@ Rectangle {
         font.letterSpacing: 3
     }
 
-    // Strokes sweep on over 3.4 s, then the mark is painted solid.
+    // 4.2 s of drawing, then the paint floods in and the words appear.
     NumberAnimation {
         id: drawAnim
         target: root
         property: "drawProgress"
         from: 0.0
         to: 1.0
-        duration: 3400
-        easing.type: Easing.InOutSine
-    }
-
-    ParallelAnimation {
-        id: intro
-        running: false
-        OpacityAnimator { target: wordmark; from: 0; to: 1; duration: 900; easing.type: Easing.OutCubic }
-        OpacityAnimator { target: tagline; from: 0; to: 0.55; duration: 900; easing.type: Easing.OutCubic }
-        OpacityAnimator { target: progressTrack; from: 0; to: 1; duration: 900; easing.type: Easing.OutCubic }
-        OpacityAnimator { target: dots; from: 0; to: 1; duration: 1200; easing.type: Easing.OutCubic }
+        duration: 4200
+        easing.type: Easing.Linear
     }
 
     function startIntro() {
-        if (!introStarted) {
-            introStarted = true
-            drawAnim.start()
-            intro.start()
-        }
+        if (introStarted)
+            return
+        introStarted = true
+        loadMark()
+        drawAnim.start()
     }
 
+    onMarkReadyChanged: canvas.requestPaint()
+    onDrawProgressChanged: canvas.requestPaint()
     onStageChanged: startIntro()
     Component.onCompleted: startIntro()
 }
