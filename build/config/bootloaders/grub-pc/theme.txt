@@ -3,59 +3,49 @@ desktop-color: "#FFFFFF"
 title-text: ""
 
 + image {
-    left = 42%
-    top = 5%
-    width = 16%
+    left = 44%
+    top = 6%
+    width = 12%
     height = 22%
     file = "logo.png"
 }
 
 + label {
     left = 0
-    top = 27%
+    top = 24%
     width = 100%
     align = "center"
-    text = "WOLF"
+    text = "WOLF 1.0.1"
     color = "#000000"
-    font = "Sans Semi-Bold 22"
-}
-
-+ label {
-    left = 0
-    top = 33%
-    width = 100%
-    align = "center"
-    text = "1.0.1 · PRIVATE BY DESIGN"
-    color = "#666666"
 }
 
 + boot_menu {
-    left = 15%
-    width = 70%
-    top = 42%
-    height = 32%
-    item_color = "#000000"
+    left = 20%
+    top = 33%
+    width = 60%
+    height = 40%
+    item_color = "#9A9A9A"
     selected_item_color = "#000000"
-    item_height = 34
-    item_padding = 6
-    item_spacing = 6
+    item_height = 38
+    item_padding = 8
+    item_spacing = 4
     item_icon_space = 0
 }
 
 + label {
     left = 0
-    top = 84%
+    top = 80%
     width = 100%
     align = "center"
-    text = "Live test — nothing is installed until you launch Install WOLF"
-    color = "#666666"
+    text = "Live test: nothing is installed until you launch Install WOLF"
+    color = "#7A7A7A"
 }
 
 + progress_bar {
     id = "__timeout__"
-    left = 15%
-    top = 91%
-    width = 70%
+    left = 20%
+    top = 88%
+    width = 60%
     height = 10
     text_color = "#FFFFFF"
     fg_color = "#000000"

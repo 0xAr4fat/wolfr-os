@@ -1,0 +1,19 @@
+[Unit]
+Description=WOLF live account bootstrap
+Documentation=file:///usr/share/doc/wolf-os/README.md
+ConditionKernelCommandLine=boot=live
+Wants=live-config.service
+After=live-config.service systemd-user-sessions.service
+Before=display-manager.service shutdown.target
+DefaultDependencies=no
+Conflicts=shutdown.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/wolf-live-bootstrap
+RemainAfterExit=yes
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

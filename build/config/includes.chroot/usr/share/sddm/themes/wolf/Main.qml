@@ -1,10 +1,11 @@
 /***************************************************************************
- * WOLF SDDM greeter
- * Privacy-first login: user selection, strong-password prompt, session and
- * keyboard selection, power controls. No network calls, no telemetry.
- ***************************************************************************/
+* WOLF SDDM greeter, 1.0.1
+*
+* One mark, one card, one job: sign the user in. The black paper is plain,
+* the mark is drawn once in the brand block, and the card never overlaps it.
+***************************************************************************/
 
-import QtQuick 2.15
+import QtQuick
 import SddmComponents 2.0
 
 Rectangle {
@@ -15,154 +16,94 @@ Rectangle {
     property bool loggingIn: false
     property bool passwordVisible: false
     property string errorMessage: ""
+    property string activeUser: ""
+    property bool activeUserNeedsPassword: true
 
     TextConstants { id: textConstants }
 
-    function doLogin() {
-        if (root.loggingIn)
-            return;
-        if (!userList.currentItem)
-            return;
-        if (userList.currentItem.needsPassword && passwordInput.text.length === 0) {
-            root.errorMessage = "Enter your password.";
-            passwordInput.forceActiveFocus();
-            return;
+    function pickUser() {
+        if (userList.currentItem) {
+            root.activeUser = userList.currentItem.userName
+            root.activeUserNeedsPassword = userList.currentItem.needsPassword
         }
-        root.loggingIn = true;
-        root.errorMessage = "";
-        sddm.login(userList.currentItem.userName, passwordInput.text, sessionCombo.index);
     }
 
+    function doLogin() {
+        if (root.loggingIn)
+            return
+        if (root.activeUser.length === 0) {
+            root.errorMessage = "No user account is selected."
+            return
+        }
+        if (root.activeUserNeedsPassword && passwordInput.text.length === 0) {
+            root.errorMessage = "Enter your password to continue."
+            passwordInput.forceActiveFocus()
+            return
+        }
+        root.loggingIn = true
+        root.errorMessage = ""
+        sddm.login(root.activeUser, passwordInput.text,
+                   sessionCombo.index >= 0 ? sessionCombo.index : 0)
+    }
+
+    // --- paper ------------------------------------------------------------
     Image {
-        id: background
         anchors.fill: parent
         source: config.background ? Qt.resolvedUrl(config.background) : ""
         fillMode: Image.PreserveAspectCrop
         asynchronous: true
-        scale: 1.04
-
-        NumberAnimation on scale {
-            from: 1.04
-            to: 1.10
-            duration: 26000
-            loops: Animation.Infinite
-            easing.type: Easing.InOutSine
-            running: true
-        }
     }
 
     Rectangle {
         anchors.fill: parent
         gradient: Gradient {
             GradientStop { position: 0.00; color: "#E608090A" }
-            GradientStop { position: 0.55; color: "#8808090A" }
+            GradientStop { position: 0.55; color: "#9908090A" }
             GradientStop { position: 1.00; color: "#F208090A" }
         }
     }
-    Image {
-        id: watermark
-        source: Qt.resolvedUrl("logo-mark.png")
-        width: Math.min(root.width * 0.46, root.height * 0.60)
-        height: width * 0.75
-        anchors.left: parent.left
-        anchors.leftMargin: -root.width * 0.03
-        anchors.verticalCenter: parent.verticalCenter
-        fillMode: Image.PreserveAspectFit
-        asynchronous: true
-        opacity: 0.06
 
-        SequentialAnimation on opacity {
-            running: true
-            loops: Animation.Infinite
-            NumberAnimation { from: 0.05; to: 0.10; duration: 5200; easing.type: Easing.InOutSine }
-            NumberAnimation { from: 0.10; to: 0.05; duration: 5200; easing.type: Easing.InOutSine }
-        }
-    }
-
-    Image {
-        id: haloRing
-        source: Qt.resolvedUrl("ring.png")
-        width: Math.min(root.width * 0.40, root.height * 0.56)
-        height: width
-        anchors.centerIn: watermark
-        fillMode: Image.PreserveAspectFit
-        asynchronous: true
-        opacity: 0.20
-
-        RotationAnimation on rotation {
-            running: true
-            loops: Animation.Infinite
-            from: 0
-            to: 360
-            duration: 26000
-        }
-    }
-
-
+    // --- brand: the only mark on this screen ------------------------------
     Item {
         id: brand
         anchors.left: parent.left
         anchors.top: parent.top
         anchors.margins: 52
-        width: 320
-        height: 58
-    Image {
-        id: brandRing
-        source: Qt.resolvedUrl("ring.png")
-        width: 88
-        height: 88
-        anchors.centerIn: brandLogo
-        fillMode: Image.PreserveAspectFit
-        asynchronous: true
-        opacity: 0.55
+        width: 260
+        height: 46
 
-        RotationAnimation on rotation {
-            running: true
-            loops: Animation.Infinite
-            from: 0
-            to: 360
-            duration: 18000
+        Image {
+            id: brandLogo
+            anchors.left: parent.left
+            anchors.verticalCenter: parent.verticalCenter
+            width: 56
+            height: 42
+            source: config.logo ? Qt.resolvedUrl(config.logo) : ""
+            fillMode: Image.PreserveAspectFit
+            asynchronous: true
         }
-    }
-
-    Image {
-        id: brandLogo
-        source: config.logo ? Qt.resolvedUrl(config.logo) : ""
-        width: 58
-        height: 44
-        fillMode: Image.PreserveAspectFit
-        anchors.verticalCenter: parent.verticalCenter
-        asynchronous: true
-
-        SequentialAnimation on scale {
-            running: true
-            loops: Animation.Infinite
-            NumberAnimation { from: 1.0; to: 1.035; duration: 2600; easing.type: Easing.InOutSine }
-            NumberAnimation { from: 1.035; to: 1.0; duration: 2600; easing.type: Easing.InOutSine }
-        }
-    }
 
         Column {
             anchors.left: brandLogo.right
             anchors.leftMargin: 14
             anchors.verticalCenter: parent.verticalCenter
-            spacing: 1
+            spacing: 2
 
             Text {
                 text: "WOLF"
                 color: "#F4F6F8"
                 font.family: "Noto Sans"
-                font.pixelSize: 26
+                font.pixelSize: 24
                 font.weight: Font.Light
                 font.letterSpacing: 7
             }
 
             Text {
-                text: "PRIVATE BY DESIGN · 1.0.1"
+                text: "1.0.1"
                 color: "#8F9AA6"
                 font.family: "Noto Sans"
                 font.pixelSize: 9
-                font.letterSpacing: 4
+                font.letterSpacing: 3
             }
         }
     }
@@ -174,29 +115,19 @@ Rectangle {
         anchors.margins: 52
         color: "#F4F6F8"
         timeFont.family: "Noto Sans"
-        timeFont.pixelSize: 40
+        timeFont.pixelSize: 38
         timeFont.weight: Font.Light
         dateFont.family: "Noto Sans"
         dateFont.pixelSize: 12
         dateFont.letterSpacing: 1
     }
 
-    Text {
-        anchors.left: parent.left
-        anchors.bottom: parent.bottom
-        anchors.margins: 52
-        text: "WOLF 1.0.1   ·   DEBIAN 13   ·   KDE PLASMA 6"
-        color: "#6F7984"
-        font.family: "Noto Sans"
-        font.pixelSize: 11
-        font.letterSpacing: 1
-    }
-
+    // --- sign-in card -----------------------------------------------------
     Rectangle {
         id: cardShadow
         anchors.fill: card
         anchors.margins: -8
-        radius: 28
+        radius: 26
         color: "#55000000"
         opacity: card.opacity
         transform: Translate { x: cardShift.x; y: cardShift.y + 4 }
@@ -204,55 +135,48 @@ Rectangle {
 
     Rectangle {
         id: card
-        width: Math.min(430, root.width * 0.42)
-        height: Math.min(566, root.height - 96)
+        width: Math.min(408, root.width * 0.40)
+        height: Math.min(556, root.height - 80)
         anchors.right: parent.right
-        anchors.rightMargin: Math.max(48, root.width * 0.06)
+        anchors.rightMargin: Math.max(44, root.width * 0.055)
         anchors.verticalCenter: parent.verticalCenter
-        radius: 20
+        radius: 18
         color: "#D90E0F11"
         border.width: 1
-        border.color: "#40B9C2CC"
+        border.color: "#33B9C2CC"
         opacity: 0
-        transform: Translate { id: cardShift; y: 28 }
+        transform: Translate { id: cardShift; y: 24 }
 
         Rectangle {
             anchors.top: parent.top
-            anchors.horizontalCenter: parent.horizontalCenter
-            width: 84
-            height: 3
-            radius: 2
+            anchors.topMargin: 26
+            anchors.left: parent.left
+            anchors.leftMargin: 28
+            width: 26
+            height: 2
+            radius: 1
             color: root.accent
         }
 
         Column {
             id: content
             anchors.fill: parent
-            anchors.margins: 30
-            spacing: 11
+            anchors.margins: 28
+            spacing: 9
 
             Text {
                 width: parent.width
-                text: "Welcome back"
+                text: "Sign in"
                 color: "#F4F6F8"
                 font.family: "Noto Sans"
-                font.pixelSize: 27
+                font.pixelSize: 25
                 font.weight: Font.DemiBold
-                font.letterSpacing: 0.4
-            }
-
-            Text {
-                width: parent.width
-                text: "Sign in to WOLF"
-                color: "#9AA6B2"
-                font.family: "Noto Sans"
-                font.pixelSize: 13
             }
 
             Item {
                 id: userArea
                 width: parent.width
-                height: 96
+                height: 84
 
                 ListView {
                     id: userList
@@ -260,15 +184,18 @@ Rectangle {
                     orientation: ListView.Horizontal
                     model: userModel
                     currentIndex: userModel.lastIndex >= 0 ? userModel.lastIndex : 0
-                    spacing: 14
+                    spacing: 12
                     clip: true
                     focus: false
                     keyNavigationWraps: true
 
+                    onCurrentItemChanged: root.pickUser()
+                    Component.onCompleted: root.pickUser()
+
                     delegate: Item {
                         id: userDelegate
-                        width: 78
-                        height: 96
+                        width: 72
+                        height: 84
                         property string userName: model.name
                         property bool needsPassword: model.needsPassword
                         property string displayName: (model.realName && model.realName.length > 0) ? model.realName : model.name
@@ -276,18 +203,17 @@ Rectangle {
 
                         Rectangle {
                             id: avatarFrame
-                            width: 64
-                            height: 64
-                            radius: 32
+                            width: 58
+                            height: 58
+                            radius: 29
                             anchors.horizontalCenter: parent.horizontalCenter
-                            anchors.top: parent.top
-                            color: "#1A1D21"
+                            color: "#17191C"
                             border.width: userList.currentIndex === index ? 2 : 1
-                            border.color: userList.currentIndex === index ? root.accent : "#30363D"
+                            border.color: userList.currentIndex === index ? root.accent : "#2C3137"
 
                             Image {
                                 anchors.fill: parent
-                                anchors.margins: 3
+                                anchors.margins: 2
                                 source: userDelegate.avatarSource
                                 fillMode: Image.PreserveAspectCrop
                                 asynchronous: true
@@ -297,11 +223,11 @@ Rectangle {
 
                         Text {
                             anchors.top: avatarFrame.bottom
-                            anchors.topMargin: 7
+                            anchors.topMargin: 6
                             width: parent.width
                             horizontalAlignment: Text.AlignHCenter
                             text: userDelegate.displayName
-                            color: userList.currentIndex === index ? "#F4F6F8" : "#9AA6B2"
+                            color: userList.currentIndex === index ? "#F4F6F8" : "#98A3AE"
                             font.family: "Noto Sans"
                             font.pixelSize: 11
                             elide: Text.ElideRight
@@ -312,9 +238,9 @@ Rectangle {
                             anchors.fill: parent
                             cursorShape: Qt.PointingHandCursor
                             onClicked: {
-                                userList.currentIndex = index;
-                                userList.forceActiveFocus();
-                                passwordInput.forceActiveFocus();
+                                userList.currentIndex = index
+                                root.pickUser()
+                                passwordInput.forceActiveFocus()
                             }
                         }
                     }
@@ -326,45 +252,37 @@ Rectangle {
 
             Text {
                 width: parent.width
-                height: 24
-                text: userList.currentItem ? userList.currentItem.displayName : ""
+                height: 20
+                text: root.activeUser.length > 0 ? root.activeUser : ""
                 color: "#D7DEE6"
                 font.family: "Noto Sans"
-                font.pixelSize: 18
+                font.pixelSize: 15
                 font.weight: Font.Medium
                 elide: Text.ElideRight
-            }
-
-            Text {
-                width: parent.width
-                text: "PASSWORD"
-                color: "#8F9AA6"
-                font.family: "Noto Sans"
-                font.pixelSize: 9
-                font.letterSpacing: 2
+                verticalAlignment: Text.AlignVCenter
             }
 
             Rectangle {
                 id: passwordBox
                 width: parent.width
-                height: 46
-                radius: 10
-                color: "#0E0F11"
+                height: 44
+                radius: 9
+                color: "#0B0C0E"
                 border.width: 1
-                border.color: passwordInput.activeFocus ? root.accent : "#30363D"
+                border.color: passwordInput.activeFocus ? root.accent : "#2C3137"
 
-                Behavior on border.color { ColorAnimation { duration: 160 } }
+                Behavior on border.color { ColorAnimation { duration: 150 } }
 
                 TextInput {
                     id: passwordInput
                     focus: true
                     anchors.fill: parent
-                    anchors.leftMargin: 16
-                    anchors.rightMargin: passwordToggle.width + 18
+                    anchors.leftMargin: 14
+                    anchors.rightMargin: passwordToggle.width + 16
                     verticalAlignment: TextInput.AlignVCenter
                     color: "#F4F6F8"
                     font.family: "Noto Sans"
-                    font.pixelSize: 15
+                    font.pixelSize: 14
                     echoMode: root.passwordVisible ? TextInput.Normal : TextInput.Password
                     passwordCharacter: "●"
                     selectionColor: root.accent
@@ -375,22 +293,22 @@ Rectangle {
 
                 Text {
                     anchors.left: parent.left
-                    anchors.leftMargin: 17
+                    anchors.leftMargin: 15
                     anchors.verticalCenter: parent.verticalCenter
-                    text: "Enter your password"
-                    color: "#67717C"
+                    text: "Password"
+                    color: "#5F6973"
                     font.family: "Noto Sans"
-                    font.pixelSize: 14
+                    font.pixelSize: 13
                     visible: passwordInput.text.length === 0 && !passwordInput.activeFocus
                 }
 
                 Text {
                     id: passwordToggle
                     anchors.right: parent.right
-                    anchors.rightMargin: 14
+                    anchors.rightMargin: 13
                     anchors.verticalCenter: parent.verticalCenter
                     text: root.passwordVisible ? "Hide" : "Show"
-                    color: "#9AA6B2"
+                    color: "#98A3AE"
                     font.family: "Noto Sans"
                     font.pixelSize: 11
 
@@ -399,62 +317,47 @@ Rectangle {
                         anchors.margins: -6
                         cursorShape: Qt.PointingHandCursor
                         onClicked: {
-                            root.passwordVisible = !root.passwordVisible;
-                            passwordInput.forceActiveFocus();
+                            root.passwordVisible = !root.passwordVisible
+                            passwordInput.forceActiveFocus()
                         }
                     }
                 }
             }
 
-            Item {
+            Text {
                 width: parent.width
-                height: 18
-
-                Text {
-                    anchors.left: parent.left
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: root.errorMessage
-                    color: "#E06C75"
-                    font.family: "Noto Sans"
-                    font.pixelSize: 11
-                    elide: Text.ElideRight
-                    width: parent.width * 0.7
-                    visible: text.length > 0
-                }
-
-                Text {
-                    anchors.right: parent.right
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: "Caps Lock is on"
-                    color: "#E3A64B"
-                    font.family: "Noto Sans"
-                    font.pixelSize: 11
-                    visible: keyboard.capsLock
-                }
+                height: 14
+                text: root.errorMessage
+                color: "#E06C75"
+                font.family: "Noto Sans"
+                font.pixelSize: 11
+                elide: Text.ElideRight
+                visible: text.length > 0
+                verticalAlignment: Text.AlignVCenter
             }
 
             Rectangle {
                 id: loginButton
                 width: parent.width
-                height: 46
-                radius: 10
+                height: 44
+                radius: 9
                 color: loginMouse.pressed ? "#9AA6B2" : (loginMouse.containsMouse ? "#D7DEE6" : root.accent)
-                opacity: root.loggingIn ? 0.65 : 1
+                opacity: root.loggingIn ? 0.6 : 1
                 border.width: activeFocus ? 2 : 0
                 border.color: "#F4F6F8"
                 focus: false
                 activeFocusOnTab: true
                 KeyNavigation.tab: sessionCombo
 
-                Behavior on color { ColorAnimation { duration: 140 } }
-                Behavior on opacity { NumberAnimation { duration: 160 } }
+                Behavior on color { ColorAnimation { duration: 130 } }
+                Behavior on opacity { NumberAnimation { duration: 150 } }
 
                 Text {
                     anchors.centerIn: parent
                     text: root.loggingIn ? "Signing in…" : "Sign in"
                     color: "#08090A"
                     font.family: "Noto Sans"
-                    font.pixelSize: 14
+                    font.pixelSize: 13
                     font.weight: Font.DemiBold
                     font.letterSpacing: 1
                 }
@@ -476,18 +379,18 @@ Rectangle {
             Rectangle {
                 width: parent.width
                 height: 1
-                color: "#24282E"
+                color: "#23272C"
             }
 
             Item {
                 width: parent.width
-                height: 36
+                height: 32
 
                 Text {
                     anchors.left: parent.left
                     anchors.verticalCenter: parent.verticalCenter
                     text: "SESSION"
-                    color: "#6F7984"
+                    color: "#68727C"
                     font.family: "Noto Sans"
                     font.pixelSize: 9
                     font.letterSpacing: 2
@@ -496,21 +399,21 @@ Rectangle {
                 Row {
                     anchors.right: parent.right
                     anchors.verticalCenter: parent.verticalCenter
-                    spacing: 10
+                    spacing: 8
 
                     ComboBox {
                         id: sessionCombo
-                        width: 150
-                        height: 34
+                        width: 148
+                        height: 32
                         model: sessionModel
                         index: sessionModel.lastIndex >= 0 ? sessionModel.lastIndex : 0
-                        color: "#0E0F11"
-                        borderColor: "#30363D"
+                        color: "#0B0C0E"
+                        borderColor: "#2C3137"
                         focusColor: root.accent
                         hoverColor: root.accent
                         textColor: "#D7DEE6"
                         menuColor: "#141518"
-                        arrowColor: "#9AA6B2"
+                        arrowColor: "#98A3AE"
                         arrowIcon: Qt.resolvedUrl("arrow-down.svg")
                         font.family: "Noto Sans"
                         font.pixelSize: 11
@@ -519,15 +422,15 @@ Rectangle {
 
                     LayoutBox {
                         id: layoutBox
-                        width: 86
-                        height: 34
-                        color: "#0E0F11"
-                        borderColor: "#30363D"
+                        width: 84
+                        height: 32
+                        color: "#0B0C0E"
+                        borderColor: "#2C3137"
                         focusColor: root.accent
                         hoverColor: root.accent
                         textColor: "#D7DEE6"
                         menuColor: "#141518"
-                        arrowColor: "#9AA6B2"
+                        arrowColor: "#98A3AE"
                         arrowIcon: Qt.resolvedUrl("arrow-down.svg")
                         font.family: "Noto Sans"
                         font.pixelSize: 11
@@ -539,7 +442,7 @@ Rectangle {
 
             Item {
                 width: parent.width
-                height: 34
+                height: 30
 
                 Row {
                     anchors.right: parent.right
@@ -548,12 +451,12 @@ Rectangle {
 
                     Rectangle {
                         id: rebootButton
-                        width: 88
-                        height: 32
-                        radius: 8
-                        color: rebootMouse.containsMouse ? "#1E2126" : "#141518"
+                        width: 84
+                        height: 30
+                        radius: 7
+                        color: rebootMouse.containsMouse ? "#1C1F24" : "#121316"
                         border.width: 1
-                        border.color: "#30363D"
+                        border.color: "#2C3137"
                         visible: sddm.canReboot
                         focus: false
                         activeFocusOnTab: true
@@ -578,12 +481,12 @@ Rectangle {
 
                     Rectangle {
                         id: shutdownButton
-                        width: 88
-                        height: 32
-                        radius: 8
-                        color: shutdownMouse.containsMouse ? "#1E2126" : "#141518"
+                        width: 84
+                        height: 30
+                        radius: 7
+                        color: shutdownMouse.containsMouse ? "#1C1F24" : "#121316"
                         border.width: 1
-                        border.color: "#30363D"
+                        border.color: "#2C3137"
                         visible: sddm.canPowerOff
                         focus: false
                         activeFocusOnTab: true
@@ -610,53 +513,73 @@ Rectangle {
         }
     }
 
+    Text {
+        anchors.left: parent.left
+        anchors.bottom: parent.bottom
+        anchors.margins: 52
+        text: "WOLF 1.0.1 · DEBIAN 13 · KDE PLASMA 6"
+        color: "#5F6973"
+        font.family: "Noto Sans"
+        font.pixelSize: 10
+        font.letterSpacing: 1
+    }
+
+    Text {
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
+        anchors.margins: 52
+        text: keyboard.capsLock ? "Caps Lock is on" : ""
+        color: "#E3A64B"
+        font.family: "Noto Sans"
+        font.pixelSize: 11
+        visible: text.length > 0
+    }
+
     Connections {
         target: userList
-
         function onCurrentIndexChanged() {
-            passwordInput.text = "";
-            root.errorMessage = "";
-            passwordInput.forceActiveFocus();
+            passwordInput.text = ""
+            root.errorMessage = ""
+            root.pickUser()
+            passwordInput.forceActiveFocus()
         }
     }
 
     Connections {
         target: sddm
-
         function onLoginSucceeded() {
-            root.loggingIn = true;
+            root.loggingIn = true
         }
-
         function onLoginFailed() {
-            root.loggingIn = false;
-            root.errorMessage = textConstants.loginFailed;
-            passwordInput.text = "";
-            passwordInput.forceActiveFocus();
-            shake.restart();
+            root.loggingIn = false
+            root.errorMessage = textConstants.loginFailed
+            passwordInput.text = ""
+            passwordInput.forceActiveFocus()
+            shake.restart()
         }
-
         function onInformationMessage(message) {
-            root.errorMessage = message;
+            root.errorMessage = message
         }
     }
 
     SequentialAnimation {
         id: shake
-        NumberAnimation { target: cardShift; property: "x"; to: -9; duration: 45 }
-        NumberAnimation { target: cardShift; property: "x"; to: 9; duration: 55 }
-        NumberAnimation { target: cardShift; property: "x"; to: -6; duration: 45 }
-        NumberAnimation { target: cardShift; property: "x"; to: 6; duration: 45 }
+        NumberAnimation { target: cardShift; property: "x"; to: -8; duration: 45 }
+        NumberAnimation { target: cardShift; property: "x"; to: 8; duration: 55 }
+        NumberAnimation { target: cardShift; property: "x"; to: -5; duration: 45 }
+        NumberAnimation { target: cardShift; property: "x"; to: 5; duration: 45 }
         NumberAnimation { target: cardShift; property: "x"; to: 0; duration: 45 }
     }
 
     ParallelAnimation {
         id: intro
-        NumberAnimation { target: card; property: "opacity"; from: 0; to: 1; duration: 650; easing.type: Easing.OutCubic }
-        NumberAnimation { target: cardShift; property: "y"; from: 28; to: 0; duration: 720; easing.type: Easing.OutCubic }
+        NumberAnimation { target: card; property: "opacity"; from: 0; to: 1; duration: 600; easing.type: Easing.OutCubic }
+        NumberAnimation { target: cardShift; property: "y"; from: 24; to: 0; duration: 680; easing.type: Easing.OutCubic }
     }
 
     Component.onCompleted: {
-        intro.start();
-        passwordInput.forceActiveFocus();
+        intro.start()
+        root.pickUser()
+        passwordInput.forceActiveFocus()
     }
 }

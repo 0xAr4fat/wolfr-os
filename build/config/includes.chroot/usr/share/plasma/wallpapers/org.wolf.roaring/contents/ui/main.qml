@@ -1,9 +1,9 @@
-/* WOLF animated wallpaper, version 1.0.1.
+/* WOLF animated wallpaper, 1.0.1.
  *
- * Black paint, and the WOLF mark drawn line by line in pure white - the
- * same contours as the logo and the boot screens, taken from
- * images/wolf-path.json (generated from logo/wolf-os-white.svg). The
- * drawing loops: strokes sweep on in 9 s, the mark rests for 5 s, repeats. */
+ * Black paint, and the WOLF mark drawn line by line in pure white - the same
+ * contours as the logo and the boot screens, taken from images/wolf-path.json
+ * (generated from logo/wolf-os-white.svg). Strokes sweep on in 9 s, the mark
+ * rests for 5 s, then it redraws. */
 import QtQuick
 import org.kde.plasma.plasmoid
 
@@ -25,6 +25,10 @@ WallpaperItem {
     property var contours: []
     property var lengths: []
     property real totalLength: 1.0
+    property real inkX: 0
+    property real inkY: 0
+    property real inkW: 1
+    property real inkH: 1
     property bool markReady: false
 
     function loadMark() {
@@ -34,22 +38,30 @@ WallpaperItem {
                 return
             try {
                 var data = JSON.parse(xhr.responseText)
-                root.contours = data.contours || []
+                var polys = data.contours || []
                 var lens = []
                 var total = 0
-                for (var i = 0; i < root.contours.length; ++i) {
-                    var poly = root.contours[i]
+                var x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9
+                for (var i = 0; i < polys.length; ++i) {
+                    var poly = polys[i]
                     var len = 0
                     for (var j = 0; j < poly.length; ++j) {
                         var a = poly[j]
                         var b = poly[(j + 1) % poly.length]
                         len += Math.sqrt(Math.pow(b[0] - a[0], 2) + Math.pow(b[1] - a[1], 2))
+                        x0 = Math.min(x0, a[0]); x1 = Math.max(x1, a[0])
+                        y0 = Math.min(y0, a[1]); y1 = Math.max(y1, a[1])
                     }
                     lens.push(len)
                     total += len
                 }
+                root.contours = polys
                 root.lengths = lens
                 root.totalLength = total > 0 ? total : 1
+                root.inkX = x0
+                root.inkY = y0
+                root.inkW = Math.max(1, x1 - x0)
+                root.inkH = Math.max(1, y1 - y0)
                 root.markReady = true
                 canvas.requestPaint()
             } catch (err) {
@@ -68,22 +80,22 @@ WallpaperItem {
     // Faint oversized echo of the same mark, for depth.
     Image {
         anchors.right: parent.right
-        anchors.rightMargin: -root.unit * 0.30
+        anchors.rightMargin: -root.unit * 0.24
         anchors.verticalCenter: parent.verticalCenter
-        width: root.unit * 1.45
-        height: width * 0.75
+        width: root.unit * 1.15
+        height: width
         source: Qt.resolvedUrl("images/wolf.png")
         fillMode: Image.PreserveAspectFit
         smooth: true
-        opacity: 0.05
+        opacity: 0.045
         asynchronous: true
     }
 
     Canvas {
         id: canvas
         anchors.centerIn: parent
-        width: root.unit * 0.62
-        height: width * 0.75
+        width: root.unit * 0.54
+        height: width
         antialiasing: true
         renderTarget: Canvas.FramebufferObject
 
@@ -93,10 +105,15 @@ WallpaperItem {
             if (!root.markReady || root.contours.length === 0)
                 return
 
-            var sx = width / 1024
-            var sy = height / 768
+            var k = Math.min(width / root.inkW, height / root.inkH)
+            var ox = (width - root.inkW * k) / 2 - root.inkX * k
+            var oy = (height - root.inkH * k) / 2 - root.inkY * k
+            var px = function (v) { return v * k }
+            var dx = ox
+            var dy = oy
+
             var budget = root.totalLength * Math.max(0.0, Math.min(1.0, root.drawProgress))
-            var lineWidth = Math.max(2, width * 0.0075)
+            var lineWidth = Math.max(1.6, width * 0.0065)
 
             ctx.strokeStyle = root.ink
             ctx.fillStyle = root.ink
@@ -109,23 +126,21 @@ WallpaperItem {
                 if (budget <= 0)
                     break
                 ctx.beginPath()
-                ctx.moveTo(poly[0][0] * sx, poly[0][1] * sy)
+                ctx.moveTo(px(poly[0][0]) + dx, px(poly[0][1]) + dy)
                 var left = budget
                 for (var j = 0; j < poly.length; ++j) {
                     var a = poly[j]
                     var b = poly[(j + 1) % poly.length]
-                    var dx = (b[0] - a[0]) * sx
-                    var dy = (b[1] - a[1]) * sy
-                    var seg = Math.sqrt(dx * dx + dy * dy)
+                    var seg = Math.sqrt(Math.pow((b[0] - a[0]) * k, 2) + Math.pow((b[1] - a[1]) * k, 2))
                     if (seg <= 0)
                         continue
                     if (seg <= left) {
-                        ctx.lineTo(b[0] * sx, b[1] * sy)
+                        ctx.lineTo(px(b[0]) + dx, px(b[1]) + dy)
                         left -= seg
                     } else {
                         var t = left / seg
-                        ctx.lineTo((a[0] + (b[0] - a[0]) * t) * sx,
-                                   (a[1] + (b[1] - a[1]) * t) * sy)
+                        ctx.lineTo(px(a[0] + (b[0] - a[0]) * t) + dx,
+                                   px(a[1] + (b[1] - a[1]) * t) + dy)
                         left = 0
                         break
                     }
@@ -137,35 +152,22 @@ WallpaperItem {
             if (root.drawProgress > 0.70) {
                 ctx.globalAlpha = Math.min(1.0, (root.drawProgress - 0.70) / 0.22)
                 ctx.beginPath()
-                for (var k = 0; k < root.contours.length; ++k) {
-                    var c = root.contours[k]
-                    ctx.moveTo(c[0][0] * sx, c[0][1] * sy)
-                    for (var m = 1; m < c.length; ++m)
-                        ctx.lineTo(c[m][0] * sx, c[m][1] * sy)
+                for (var m = 0; m < root.contours.length; ++m) {
+                    var c = root.contours[m]
+                    if (c.length < 3)
+                        continue
+                    ctx.moveTo((px(c[0][0] + c[1][0]) / 2) + dx, (px(c[0][1] + c[1][1]) / 2) + dy)
+                    for (var n = 1; n <= c.length; ++n) {
+                        var p = c[(n - 1) % c.length]
+                        var q = c[n % c.length]
+                        ctx.quadraticCurveTo(px(p[0]) + dx, px(p[1]) + dy,
+                                             (px(p[0] + q[0]) / 2) + dx, (px(p[1] + q[1]) / 2) + dy)
+                    }
                     ctx.closePath()
                 }
                 ctx.fill("evenodd")
                 ctx.globalAlpha = 1.0
             }
-        }
-    }
-
-    // Pen: a soft dot riding the drawing edge.
-    Rectangle {
-        id: pen
-        width: root.unit * 0.010
-        height: width
-        radius: width / 2
-        color: root.ink
-        opacity: root.drawProgress > 0.01 && root.drawProgress < 0.90 ? 0.9 : 0.0
-        x: canvas.x + canvas.width * 0.34 + Math.sin(root.drawProgress * Math.PI * 3.1) * canvas.width * 0.22
-        y: canvas.y + canvas.height * 0.80 - root.drawProgress * canvas.height * 0.66
-
-        SequentialAnimation on opacity {
-            running: true
-            loops: Animation.Infinite
-            NumberAnimation { from: 0.55; to: 0.95; duration: 700; easing.type: Easing.InOutSine }
-            NumberAnimation { from: 0.95; to: 0.55; duration: 700; easing.type: Easing.InOutSine }
         }
     }
 

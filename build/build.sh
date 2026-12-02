@@ -176,8 +176,8 @@ configure_live_build() {
         --iso-volume "WOLF_1.0.1" \
         --iso-application "WOLF 1.0.1" \
         --iso-publisher "WOLF Project; https://github.com/0xAr4fat/wolfr-os" \
-        --bootappend-live "boot=live components quiet splash plymouth.enable=1 vt.global_cursor_default=0 apparmor=1 security=apparmor username=wolf hostname=wolf user-fullname=WOLF user-default-groups=audio,cdrom,dip,floppy,video,plugdev,netdev,bluetooth,scanner,sudo" \
-        --bootappend-live-failsafe "boot=live components quiet splash nomodeset plymouth.enable=1 vt.global_cursor_default=0 apparmor=1 security=apparmor username=wolf hostname=wolf user-fullname=WOLF user-default-groups=audio,cdrom,dip,floppy,video,plugdev,netdev,bluetooth,scanner,sudo" \
+        --bootappend-live "boot=live components quiet splash plymouth.enable=1 vt.global_cursor_default=0 apparmor=1 security=apparmor username=wolf hostname=wolf user-fullname=WOLF user-password=live user-default-groups=audio,cdrom,dip,floppy,video,plugdev,netdev,bluetooth,scanner,sudo" \
+        --bootappend-live-failsafe "boot=live components quiet splash nomodeset plymouth.enable=1 vt.global_cursor_default=0 apparmor=1 security=apparmor username=wolf hostname=wolf user-fullname=WOLF user-password=live user-default-groups=audio,cdrom,dip,floppy,video,plugdev,netdev,bluetooth,scanner,sudo" \
         --apt-recommends false \
         --cache true \
         --chroot-filesystem squashfs

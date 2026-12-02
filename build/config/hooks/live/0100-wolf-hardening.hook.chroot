@@ -20,6 +20,8 @@ done
 systemctl set-default graphical.target 2>/dev/null || true
 systemctl enable apparmor.service nftables.service 2>/dev/null || true
 systemctl enable sddm.service NetworkManager.service bluetooth.service unbound.service 2>/dev/null || true
+# Live account is ready (password, groups) before the greeter appears.
+systemctl enable wolf-live-bootstrap.service 2>/dev/null || true
 
 # Live-config only knows how to autologin into Plasma when the X session
 # manager alternative points at startplasma-x11.
@@ -54,7 +56,7 @@ if getent passwd sddm >/dev/null 2>&1; then
     install -d -o sddm -g sddm -m 0750 /var/lib/sddm
     cat > /var/lib/sddm/state.conf <<'SDDM_STATE'
 [Last]
-Session=plasma.desktop
+Session=plasma
 SDDM_STATE
     chown sddm:sddm /var/lib/sddm/state.conf
     chmod 0600 /var/lib/sddm/state.conf
@@ -62,6 +64,7 @@ fi
 
 # Firewall, SDK, installer and first-boot tools
 chmod 0755 /usr/local/bin/wolf-firewall /usr/local/bin/wolf-firewall-gui \
+           /usr/local/bin/wolf-live-bootstrap \
            /usr/local/bin/wolf-sdk /usr/local/bin/wolf-firstboot \
            /usr/local/bin/wolf-install /usr/local/bin/wolf-desktop-apply \
            /usr/local/bin/wolf-live-test /usr/local/bin/wolf-update \

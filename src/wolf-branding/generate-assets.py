@@ -115,6 +115,11 @@ def paste_alpha(base, overlay, xy, alpha=1.0):
     base.alpha_composite(faded, xy)
 
 
+def paper(size, colour):
+    """Flat paint field; branding is always drawn once, on its own layer."""
+    return Image.new("RGBA", size, colour + (255,)).convert("RGB")
+
+
 def hero(height, fill):
     art = render_mark(int(height * MARK_ASPECT), fill)
     return art.resize((max(1, int(art.width * height / art.height)), height), Image.LANCZOS)
@@ -148,16 +153,14 @@ def wallpaper(dark=True, with_text=True, size=(1920, 1080)):
 
     d = ImageDraw.Draw(img)
     x = int(w * 0.085)
-    y = int(h * 0.5 + big.height / 2 + h * 0.07)
-    f_word = font(int(h * 0.072), "Regular")
-    f_sub = font(int(h * 0.015), "Regular")
+    y = int(h * 0.5 + big.height / 2 + h * 0.055)
+    f_word = font(int(h * 0.068), "Regular")
     f_ver = font(int(h * 0.012), "Regular")
     draw_tracked(d, (x, y), "WOLF", f_word, text_col, int(h * 0.009))
     lw = int(w * 0.085)
-    ly = y + int(h * 0.098)
+    ly = y + int(h * 0.082)
     d.rectangle((x, ly, x + lw, ly + 2), fill=text_col)
-    draw_tracked(d, (x + lw + 22, ly - 9), "PRIVATE BY DESIGN", f_sub, text_col, int(h * 0.005))
-    draw_tracked(d, (x, ly + int(h * 0.030)), "VERSION " + VERSION, f_ver, text_col, int(h * 0.004))
+    draw_tracked(d, (x, ly + int(h * 0.020)), "VERSION " + VERSION, f_ver, text_col, int(h * 0.004))
     return img.convert("RGB")
 
 
@@ -307,7 +310,7 @@ def write_boot_frames(outdir, contours, frames=48, size=720, fill=BLACK):
     for old in outdir.glob("draw-*.png"):
         old.unlink()
     w, h = size, int(round(size / MARK_ASPECT))
-    stroke_w = max(2, int(size * 0.0045))
+    stroke_w = max(3, int(size * 0.007))
     art = render_mark(size, fill)
     canvas = Image.new("RGBA", (w, h), (0, 0, 0, 0))
     canvas.alpha_composite(art, ((w - art.width) // 2, (h - art.height) // 2))
@@ -419,7 +422,7 @@ def write_look_and_feel(dark_wp, light_wp):
     lf = IN / "plasma/look-and-feel/org.wolf.desktop/contents"
     (lf / "splash/images").mkdir(parents=True, exist_ok=True)
     (lf / "previews").mkdir(parents=True, exist_ok=True)
-    paint_canvas((1920, 1080), WHITE, BLACK, 0.72).save(lf / "splash/images/background.jpg", quality=94)
+    paper((1920, 1080), WHITE).save(lf / "splash/images/background.jpg", quality=94)
     dark_wp.resize((1080, 608), Image.LANCZOS).save(lf / "previews/preview.png")
     light_wp.resize((1080, 608), Image.LANCZOS).save(lf / "previews/preview-light.png")
     render_mark(560, BLACK).save(lf / "splash/images/logo.png")
@@ -429,50 +432,54 @@ def write_look_and_feel(dark_wp, light_wp):
 def write_sddm():
     sddm = IN / "sddm/themes/wolf"
     sddm.mkdir(parents=True, exist_ok=True)
-    paint_canvas((1920, 1080), BLACK, WHITE, 0.62).save(sddm / "background.jpg", quality=94)
+    paper((1920, 1080), BLACK).save(sddm / "background.jpg", quality=94)
     render_mark(720, WHITE).save(sddm / "logo-mark.png")
+    # A neutral account silhouette. The wolf mark appears once per screen, in
+    # the brand block, so the user chip must not repeat it.
     avatar = Image.new("RGBA", (256, 256), (0, 0, 0, 0))
     d = ImageDraw.Draw(avatar)
-    d.ellipse((4, 4, 252, 252), fill=(0, 0, 0, 255), outline=(255, 255, 255, 60), width=3)
-    av = render_mark(170, WHITE)
-    avatar.alpha_composite(av, (int(128 - av.width / 2), int(128 - av.height / 2)))
+    d.ellipse((4, 4, 252, 252), fill=(0, 0, 0, 255), outline=(255, 255, 255, 64), width=3)
+    body = Image.new("RGBA", (256, 256), (0, 0, 0, 0))
+    bd = ImageDraw.Draw(body)
+    bd.ellipse((92, 58, 164, 130), fill=(255, 255, 255, 235))
+    bd.ellipse((60, 146, 196, 282), fill=(255, 255, 255, 235))
+    mask = Image.new("L", (256, 256), 0)
+    ImageDraw.Draw(mask).ellipse((14, 14, 242, 242), fill=255)
+    body.putalpha(Image.composite(body.getchannel("A"), Image.new("L", (256, 256), 0), mask))
+    avatar.alpha_composite(body)
     avatar.save(sddm / "avatar.png")
     ring_paths(sddm, size=720)
 
 
-def wordmark_image(w=960, h=220, colour=BLACK):
+def wordmark_image(w=960, h=180, colour=BLACK):
     img = Image.new("RGBA", (w, h), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
     f_word = font(104, "Regular")
-    f_sub = font(15, "Regular")
     tw = tracked_width(d, "WOLF", f_word, 24)
-    draw_tracked(d, ((w - tw) / 2, 18), "WOLF", f_word, colour, 24)
-    d.rectangle(((w - 84) / 2, 150, (w + 84) / 2, 152), fill=colour)
-    sub = "PRIVATE BY DESIGN . 1.0.1"
-    sw = tracked_width(d, sub, f_sub, 6)
-    draw_tracked(d, ((w - sw) / 2, 168), sub, f_sub, colour, 6)
+    draw_tracked(d, ((w - tw) / 2, 12), "WOLF", f_word, colour, 24)
+    d.rectangle(((w - 84) / 2, 148, (w + 84) / 2, 150), fill=colour)
     return img
 
 
 def write_plymouth(contours):
     ply = IN / "plymouth/themes/wolf"
     ply.mkdir(parents=True, exist_ok=True)
-    paint_canvas((1920, 1080), WHITE, BLACK, 0.60).save(ply / "bg.png")
+    paper((1920, 1080), WHITE).save(ply / "bg.png")
     render_mark(512, BLACK).save(ply / "logo.png")
     render_mark(256, BLACK).save(ply / "mark-white.png")
-    write_boot_frames(ply, contours, frames=48, size=720, fill=BLACK)
+    write_boot_frames(ply, contours, frames=48, size=640, fill=BLACK)
     wordmark_image(colour=BLACK).save(ply / "wordmark.png")
-    ring_paths(ply, size=720)
+    ring_paths(ply, size=512)
 
 
 def write_grub():
     grub = IN / "grub/themes/wolf"
     grub.mkdir(parents=True, exist_ok=True)
-    paint_canvas((1920, 1080), WHITE, BLACK, 0.72).save(grub / "bg.png")
-    render_mark(384, BLACK).save(grub / "logo.png")
-    render_mark(384, BLACK).save(BOOT / "grub-pc/logo.png")
-    paint_canvas((640, 480), WHITE, BLACK, 0.62).save(BOOT / "grub-pc/splash.png")
-    paint_canvas((640, 480), WHITE, BLACK, 0.62).save(BOOT / "syslinux_common/splash.png")
+    paper((1920, 1080), WHITE).save(grub / "bg.png")
+    render_mark(512, BLACK).save(grub / "logo.png")
+    render_mark(512, BLACK).save(BOOT / "grub-pc/logo.png")
+    paper((640, 480), WHITE).save(BOOT / "grub-pc/splash.png")
+    paper((640, 480), WHITE).save(BOOT / "syslinux_common/splash.png")
 
 
 def write_calamares():

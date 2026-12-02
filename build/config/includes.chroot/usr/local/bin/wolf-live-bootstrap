@@ -1,0 +1,33 @@
+#!/bin/bash
+# WOLF live session bootstrap.
+#
+# live-config creates the live account while the boot is still running. This
+# unit is ordered before the display manager so the documented password
+# ("live") and the administrative groups are already in place when SDDM
+# offers autologin or a password prompt.
+set -u
+
+if ! grep -qs "boot=live" /proc/cmdline; then
+    exit 0
+fi
+
+for _ in $(seq 1 120); do
+    if getent passwd wolf >/dev/null 2>&1; then
+        break
+    fi
+    sleep 0.1
+done
+
+if ! getent passwd wolf >/dev/null 2>&1; then
+    echo "wolf-live-bootstrap: live account missing, nothing to do" >&2
+    exit 0
+fi
+
+if ! echo 'wolf:live' | chpasswd; then
+    echo "wolf-live-bootstrap: could not set the live password" >&2
+fi
+
+usermod -U wolf 2>/dev/null || true
+usermod -aG sudo,audio,cdrom,dip,floppy,video,plugdev,netdev,bluetooth,scanner wolf 2>/dev/null || true
+
+exit 0

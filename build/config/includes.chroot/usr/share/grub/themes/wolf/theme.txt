@@ -1,43 +1,49 @@
-# WOLF 1.0.1 GRUB theme - white paper, black WOLF mark
-title-text: "WOLF 1.0.1"
+# WOLF 1.0.1 GRUB theme: white paper, one black mark, black type.
+title-text: ""
 desktop-image: "bg.png"
 desktop-color: "#FFFFFF"
 
+# The exported mark is a tight box of 0.97:1, so at 1920x1080 a 12%
+# wide box must be 22% tall. A box of another ratio stretches the mark.
 + image {
     left = 44%
-    top = 7%
+    top = 6%
     width = 12%
-    height = 18%
+    height = 22%
     file = "logo.png"
 }
 
 + label {
     left = 0
-    top = 27%
+    top = 24%
     width = 100%
     align = "center"
-    text = "PRIVATE BY DESIGN"
+    text = "WOLF 1.0.1"
     color = "#000000"
 }
 
+# Unselected entries are grey, the current entry is solid black and bold,
+# so the selection is always obvious even without highlight pixmaps.
 + boot_menu {
-    left = 18%
-    top = 38%
-    width = 64%
-    height = 40%
-    item_color = "#000000"
+    left = 20%
+    top = 33%
+    width = 60%
+    height = 46%
+    item_color = "#9A9A9A"
     selected_item_color = "#000000"
-    item_height = 36
-    item_padding = 6
+    item_height = 38
+    item_padding = 8
     item_spacing = 4
     item_icon_space = 0
+    scrollbar = true
+    scrollbar_width = 3
 }
 
 + progress_bar {
     id = "__timeout__"
-    left = 18%
-    top = 84%
-    width = 64%
+    left = 20%
+    top = 86%
+    width = 60%
     height = 10
     text_color = "#FFFFFF"
     fg_color = "#000000"

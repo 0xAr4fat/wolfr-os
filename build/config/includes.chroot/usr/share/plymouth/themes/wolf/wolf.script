@@ -1,7 +1,10 @@
-# WOLF 1.0.1 boot splash: white paper, the black WOLF mark being drawn
-# stroke by stroke, then filled in; rotating halo and wordmark follow.
+# WOLF 1.0.1 boot splash.
+#
+# One mark only: the paper is plain white and every visible element is a
+# sprite positioned here. The mark is drawn stroke by stroke, filled, and
+# then left to rest while the halo turns.
 Window.SetBackgroundTopColor(1.0, 1.0, 1.0);
-Window.SetBackgroundBottomColor(0.96, 0.96, 0.96);
+Window.SetBackgroundBottomColor(1.0, 1.0, 1.0);
 
 bg.image = Image("bg.png");
 bg.image = bg.image.Scale(Window.GetWidth(), Window.GetHeight());
@@ -10,8 +13,11 @@ bg.sprite.SetX(0);
 bg.sprite.SetY(0);
 bg.sprite.SetZ(1);
 
-# The mark is drawn in 48 frames: outline strokes first, then paint.
-draw.size = Window.GetWidth() * 0.22;
+# --- layout --------------------------------------------------------------
+# The mark, the wordmark and the caption are one group centred on screen.
+draw.size = Math.Min(Window.GetWidth() * 0.34, Window.GetHeight() * 0.52);
+draw.count = 48;
+
 draw.images = [
     Image("draw-00.png"),
     Image("draw-01.png"),
@@ -63,7 +69,7 @@ draw.images = [
     Image("draw-47.png")
 ];
 draw.scaled = [];
-for (i = 0; i < 48; i++)
+for (i = 0; i < draw.count; i++)
 {
     draw.scaled[i] = draw.images[i].Scale(
         draw.size,
@@ -71,69 +77,82 @@ for (i = 0; i < 48; i++)
 }
 draw.w = draw.size;
 draw.h = draw.scaled[0].GetHeight();
-draw.x = (Window.GetWidth() - draw.w) / 2;
-draw.y = Window.GetHeight() * 0.34;
-draw.sprite = Sprite(draw.scaled[0]);
-draw.sprite.SetX(draw.x);
-draw.sprite.SetY(draw.y);
-draw.sprite.SetZ(10);
 
-# Rotating halo behind the mark.
-ring.size = Window.GetWidth() * 0.40;
+word.image = Image("wordmark.png");
+word.w = draw.size * 1.06;
+word.h = word.image.GetHeight() * (word.w / word.image.GetWidth());
+word.image = word.image.Scale(word.w, word.h);
+
+group.h = draw.h + word.h + Window.GetHeight() * 0.045;
+draw.x = (Window.GetWidth() - draw.w) / 2;
+draw.y = (Window.GetHeight() - group.h) / 2 - Window.GetHeight() * 0.02;
+word.x = (Window.GetWidth() - word.w) / 2;
+word.y = draw.y + draw.h + Window.GetHeight() * 0.045;
+
+# --- sprites -------------------------------------------------------------
+ring.size = 512;
 ring.images = [
-    Image("ring-00.png").Scale(ring.size, ring.size),
-    Image("ring-01.png").Scale(ring.size, ring.size),
-    Image("ring-02.png").Scale(ring.size, ring.size),
-    Image("ring-03.png").Scale(ring.size, ring.size),
-    Image("ring-04.png").Scale(ring.size, ring.size),
-    Image("ring-05.png").Scale(ring.size, ring.size),
-    Image("ring-06.png").Scale(ring.size, ring.size),
-    Image("ring-07.png").Scale(ring.size, ring.size),
-    Image("ring-08.png").Scale(ring.size, ring.size),
-    Image("ring-09.png").Scale(ring.size, ring.size),
-    Image("ring-10.png").Scale(ring.size, ring.size),
-    Image("ring-11.png").Scale(ring.size, ring.size),
-    Image("ring-12.png").Scale(ring.size, ring.size),
-    Image("ring-13.png").Scale(ring.size, ring.size),
-    Image("ring-14.png").Scale(ring.size, ring.size),
-    Image("ring-15.png").Scale(ring.size, ring.size),
-    Image("ring-16.png").Scale(ring.size, ring.size),
-    Image("ring-17.png").Scale(ring.size, ring.size),
-    Image("ring-18.png").Scale(ring.size, ring.size),
-    Image("ring-19.png").Scale(ring.size, ring.size),
-    Image("ring-20.png").Scale(ring.size, ring.size),
-    Image("ring-21.png").Scale(ring.size, ring.size),
-    Image("ring-22.png").Scale(ring.size, ring.size),
-    Image("ring-23.png").Scale(ring.size, ring.size),
-    Image("ring-24.png").Scale(ring.size, ring.size),
-    Image("ring-25.png").Scale(ring.size, ring.size),
-    Image("ring-26.png").Scale(ring.size, ring.size),
-    Image("ring-27.png").Scale(ring.size, ring.size),
-    Image("ring-28.png").Scale(ring.size, ring.size),
-    Image("ring-29.png").Scale(ring.size, ring.size),
-    Image("ring-30.png").Scale(ring.size, ring.size),
-    Image("ring-31.png").Scale(ring.size, ring.size),
-    Image("ring-32.png").Scale(ring.size, ring.size),
-    Image("ring-33.png").Scale(ring.size, ring.size),
-    Image("ring-34.png").Scale(ring.size, ring.size),
-    Image("ring-35.png").Scale(ring.size, ring.size)
+    Image("ring-00.png"),
+    Image("ring-01.png"),
+    Image("ring-02.png"),
+    Image("ring-03.png"),
+    Image("ring-04.png"),
+    Image("ring-05.png"),
+    Image("ring-06.png"),
+    Image("ring-07.png"),
+    Image("ring-08.png"),
+    Image("ring-09.png"),
+    Image("ring-10.png"),
+    Image("ring-11.png"),
+    Image("ring-12.png"),
+    Image("ring-13.png"),
+    Image("ring-14.png"),
+    Image("ring-15.png"),
+    Image("ring-16.png"),
+    Image("ring-17.png"),
+    Image("ring-18.png"),
+    Image("ring-19.png"),
+    Image("ring-20.png"),
+    Image("ring-21.png"),
+    Image("ring-22.png"),
+    Image("ring-23.png"),
+    Image("ring-24.png"),
+    Image("ring-25.png"),
+    Image("ring-26.png"),
+    Image("ring-27.png"),
+    Image("ring-28.png"),
+    Image("ring-29.png"),
+    Image("ring-30.png"),
+    Image("ring-31.png"),
+    Image("ring-32.png"),
+    Image("ring-33.png"),
+    Image("ring-34.png"),
+    Image("ring-35.png")
 ];
 ring.sprite = Sprite(ring.images[0]);
 ring.sprite.SetX((Window.GetWidth() - ring.size) / 2);
 ring.sprite.SetY(draw.y + draw.h / 2 - ring.size / 2);
 ring.sprite.SetZ(5);
 
-word.image = Image("wordmark.png");
-word.w = Window.GetWidth() * 0.30;
-word.h = word.image.GetHeight() * (word.w / word.image.GetWidth());
-word.image = word.image.Scale(word.w, word.h);
+draw.sprite = Sprite(draw.scaled[0]);
+draw.sprite.SetX(draw.x);
+draw.sprite.SetY(draw.y);
+draw.sprite.SetZ(10);
+
 word.sprite = Sprite(word.image);
-word.sprite.SetX((Window.GetWidth() - word.w) / 2);
-word.sprite.SetY(draw.y + draw.h + Window.GetHeight() * 0.045);
+word.sprite.SetX(word.x);
+word.sprite.SetY(word.y);
 word.sprite.SetZ(10);
 
-# Password and question prompts are drawn by this theme. Without these
-# callbacks an encrypted root can reach initramfs with a blank screen.
+# A quiet caption so the area under the mark never looks empty.
+cap.image = Image.Text("STARTING WOLF 1.0.1", 0.0, 0.0, 0.0);
+cap.sprite = Sprite(cap.image);
+cap.sprite.SetX((Window.GetWidth() - cap.image.GetWidth()) / 2);
+cap.sprite.SetY(Window.GetHeight() * 0.92);
+cap.sprite.SetZ(10);
+cap.sprite.SetOpacity(0.32);
+
+# --- password / question prompts ----------------------------------------
 password.prompt = Sprite();
 password.prompt.SetOpacity(0);
 password.bullets = Sprite();
@@ -194,37 +213,33 @@ Plymouth.SetDisplayPasswordFunction(password_show);
 Plymouth.SetDisplayQuestionFunction(question_show);
 Plymouth.SetDisplayNormalFunction(normal_show);
 
+# --- animation ----------------------------------------------------------
 frame = 0;
 draw.frame = 0;
-draw.speed = 2;
 
 fun refresh ()
 {
     frame = frame + 1;
 
-    if (frame < 20)
+    if (frame < 12)
     {
-        fade = frame / 20.0;
+        fade = frame / 12.0;
     }
     else
     {
         fade = 1.0;
     }
 
-    # Advance the drawing, hold the finished mark, then continue turning.
-    if (frame % draw.speed == 0)
+    if (frame % 3 == 0 && draw.frame < draw.count - 1)
     {
-        if (draw.frame < 47)
-        {
-            draw.frame = draw.frame + 1;
-        }
+        draw.frame = draw.frame + 1;
         draw.sprite.SetImage(draw.scaled[draw.frame]);
     }
 
-    pulse = 0.94 + 0.06 * Math.Sin(frame / 18.0);
-    draw.sprite.SetOpacity(fade * pulse);
-    word.sprite.SetOpacity(fade * (0.35 + 0.40 * draw.frame / 47.0));
-    ring.sprite.SetOpacity(fade * (0.30 + 0.35 * draw.frame / 47.0));
+    draw.sprite.SetOpacity(fade);
+    word.sprite.SetOpacity(fade * (0.40 + 0.55 * draw.frame / (draw.count - 1)));
+    ring.sprite.SetOpacity(fade * (0.16 + 0.26 * draw.frame / (draw.count - 1)));
+    cap.sprite.SetOpacity(fade * 0.32);
 
     idx = Math.Int(frame / 3) % 36;
     ring.sprite.SetImage(ring.images[idx]);
