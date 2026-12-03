@@ -31,7 +31,9 @@ done
 missing=""
 for f in \
     /usr/share/plymouth/themes/wolf/wolf.plymouth \
-    /usr/share/plymouth/themes/wolf/draw-47.png \
+    /usr/share/plymouth/themes/wolf/mark.png \
+/usr/share/plymouth/themes/wolf/wordmark.png \
+/usr/share/plymouth/themes/wolf/bg.png \
     /usr/share/plasma/look-and-feel/org.wolf.desktop/contents/splash/wolf-path.json \
     /usr/share/plasma/look-and-feel/org.wolf.desktop/contents/splash/Splash.qml \
     /usr/share/plasma/wallpapers/org.wolf.roaring/contents/ui/main.qml \
@@ -121,6 +123,14 @@ if command -v update-alternatives >/dev/null 2>&1; then
     update-alternatives --set default.plymouth /usr/share/plymouth/themes/wolf/wolf.plymouth 2>/dev/null || true
 fi
 systemctl enable plymouth-start.service 2>/dev/null || true
+
+# Rebuild the initramfs now that the theme exists. Plymouth loads its theme
+# from the initramfs during early boot; the image built while the kernel
+# package was installed knows nothing about /usr/share/plymouth/themes/wolf,
+# so the splash only appeared late - after the black gap that follows GRUB.
+if [ -x /usr/sbin/update-initramfs ]; then
+    update-initramfs -u -k all >/var/log/wolf-initramfs.log 2>&1 || true
+fi
 
 # GRUB theme and boot menu for installed systems. GRUB can only read the
 # theme from /boot, especially when the root filesystem is encrypted.

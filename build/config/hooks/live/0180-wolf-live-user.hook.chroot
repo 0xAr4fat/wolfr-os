@@ -1,0 +1,38 @@
+#!/bin/bash
+# WOLF 1.0.1 (live): create the live account inside the image itself.
+#
+# SDDM snapshots the account list when the greeter starts. When the account is
+# only created at boot time, autologin can fire before it exists and the
+# greeter can show an empty account list (no user account selected). Having
+# the account in the squashfs removes that race completely: the login screen
+# and autologin always see exactly one live user.
+#
+# Calamares deletes this account right after unpackfs, so installed systems
+# only ever contain the account the user chose.
+set -e
+
+if ! getent passwd wolf >/dev/null 2>&1; then
+    useradd --create-home --uid 1000 --shell /bin/bash --comment 'WOLF' wolf
+fi
+
+# Groups the live session expects. Missing groups are skipped, not fatal.
+for group in audio cdrom dip floppy video plugdev netdev bluetooth scanner sudo lp; do
+    if getent group "$group" >/dev/null 2>&1; then
+        usermod -aG "$group" wolf
+    fi
+done
+
+# The documented live password.
+echo 'wolf:live' | chpasswd
+
+# Unlock the account for SDDM and keep the password from expiring.
+passwd -u wolf >/dev/null 2>&1 || true
+chage -d 0 wolf >/dev/null 2>&1 || true
+chage -M 99999 wolf >/dev/null 2>&1 || true
+
+# A deterministic home so the first login is instant on slow USB media.
+install -d -m 0755 -o wolf -g wolf /home/wolf
+if [ -d /etc/skel ]; then
+    cp -a /etc/skel/. /home/wolf/ 2>/dev/null || true
+fi
+chown -R wolf:wolf /home/wolf

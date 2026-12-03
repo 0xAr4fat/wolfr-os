@@ -1,8 +1,13 @@
 /***************************************************************************
 * WOLF SDDM greeter, 1.0.1
 *
-* One mark, one card, one job: sign the user in. The black paper is plain,
-* the mark is drawn once in the brand block, and the card never overlaps it.
+* One mark, one card, one job: sign the user in. The paper is plain black,
+* the mark appears once in the brand block, and the card holds a short form:
+* account, password, one button, and a quiet session line.
+*
+* The greeter never depends on SDDM having already discovered the live
+* account. If the user model is empty it asks for the user name instead of
+* dead-ending on a missing selection.
 ***************************************************************************/
 
 import QtQuick
@@ -19,34 +24,59 @@ Rectangle {
     property string activeUser: ""
     property bool activeUserNeedsPassword: true
 
+    // True when SDDM did not manage to enumerate any account. The live image
+    // always has one user, so this only happens when the greeter started
+    // before the account database was ready.
+    readonly property bool manualAccount: userList.count === 0
+
     TextConstants { id: textConstants }
 
+    // The user name is always read from the instantiated delegate, never from
+    // the raw model. A delegate exists as soon as the list has one row, and
+    // that is exactly when a login can happen.
     function pickUser() {
-        if (userList.currentItem) {
-            root.activeUser = userList.currentItem.userName
-            root.activeUserNeedsPassword = userList.currentItem.needsPassword
+        var item = userList.currentItem
+        if (!item && userList.count > 0)
+            item = userList.itemAtIndex(userList.currentIndex >= 0 ? userList.currentIndex : 0)
+        if (!item) {
+            root.activeUser = ""
+            return
         }
+        root.activeUser = item.userName
+        root.activeUserNeedsPassword = item.needsPassword
+    }
+
+    function userName() {
+        if (root.activeUser.length > 0)
+            return root.activeUser
+        root.pickUser()
+        if (root.activeUser.length > 0)
+            return root.activeUser
+        if (root.manualAccount)
+            return userInput.text
+        return ""
     }
 
     function doLogin() {
         if (root.loggingIn)
             return
-        if (root.activeUser.length === 0) {
-            root.errorMessage = "No user account is selected."
+        var name = root.userName()
+        if (name.length === 0) {
+            root.errorMessage = "Enter the user name to sign in."
+            userInput.forceActiveFocus()
             return
         }
         if (root.activeUserNeedsPassword && passwordInput.text.length === 0) {
-            root.errorMessage = "Enter your password to continue."
+            root.errorMessage = "Enter the password to continue."
             passwordInput.forceActiveFocus()
             return
         }
         root.loggingIn = true
         root.errorMessage = ""
-        sddm.login(root.activeUser, passwordInput.text,
-                   sessionCombo.index >= 0 ? sessionCombo.index : 0)
+        sddm.login(name, passwordInput.text, sessionCombo.index >= 0 ? sessionCombo.index : 0)
     }
 
-    // --- paper ------------------------------------------------------------
+    // --- paper -----------------------------------------------------------
     Image {
         anchors.fill: parent
         source: config.background ? Qt.resolvedUrl(config.background) : ""
@@ -126,8 +156,8 @@ Rectangle {
     Rectangle {
         id: cardShadow
         anchors.fill: card
-        anchors.margins: -8
-        radius: 26
+        anchors.topMargin: 12
+        radius: card.radius + 4
         color: "#55000000"
         opacity: card.opacity
         transform: Translate { x: cardShift.x; y: cardShift.y + 4 }
@@ -162,7 +192,7 @@ Rectangle {
             id: content
             anchors.fill: parent
             anchors.margins: 28
-            spacing: 9
+            spacing: 10
 
             Text {
                 width: parent.width
@@ -173,10 +203,12 @@ Rectangle {
                 font.weight: Font.DemiBold
             }
 
+            // Account row: the avatar picker when SDDM knows the accounts,
+            // otherwise a plain user name field.
             Item {
-                id: userArea
+                id: accountArea
                 width: parent.width
-                height: 84
+                height: root.manualAccount ? 66 : 84
 
                 ListView {
                     id: userList
@@ -187,10 +219,9 @@ Rectangle {
                     spacing: 12
                     clip: true
                     focus: false
-                    keyNavigationWraps: true
+                    visible: !root.manualAccount
 
                     onCurrentItemChanged: root.pickUser()
-                    Component.onCompleted: root.pickUser()
 
                     delegate: Item {
                         id: userDelegate
@@ -248,13 +279,44 @@ Rectangle {
                     Keys.onLeftPressed: decrementCurrentIndex()
                     Keys.onRightPressed: incrementCurrentIndex()
                 }
+
+                Rectangle {
+                    id: userField
+                    width: parent.width
+                    height: 44
+                    radius: 9
+                    visible: root.manualAccount
+                    color: "#0B0C0E"
+                    border.width: 1
+                    border.color: userInput.activeFocus ? root.accent : "#2C3137"
+
+                    Behavior on border.color { ColorAnimation { duration: 150 } }
+
+                    TextInput {
+                        id: userInput
+                        anchors.fill: parent
+                        anchors.leftMargin: 14
+                        anchors.rightMargin: 14
+                        verticalAlignment: TextInput.AlignVCenter
+                        color: "#F4F6F8"
+                        font.family: "Noto Sans"
+                        font.pixelSize: 14
+                        text: "wolf"
+                        selectionColor: root.accent
+                        selectByMouse: true
+                        activeFocusOnPress: true
+                        onAccepted: passwordInput.forceActiveFocus()
+                    }
+                }
             }
 
             Text {
                 width: parent.width
                 height: 20
-                text: root.activeUser.length > 0 ? root.activeUser : ""
-                color: "#D7DEE6"
+                text: root.manualAccount
+                      ? "Live session account"
+                      : (root.activeUser.length > 0 ? root.activeUser : "Choose an account")
+                color: (root.activeUser.length > 0 || root.manualAccount) ? "#D7DEE6" : "#98A3AE"
                 font.family: "Noto Sans"
                 font.pixelSize: 15
                 font.weight: Font.Medium
@@ -284,7 +346,7 @@ Rectangle {
                     font.family: "Noto Sans"
                     font.pixelSize: 14
                     echoMode: root.passwordVisible ? TextInput.Normal : TextInput.Password
-                    passwordCharacter: "●"
+                    passwordCharacter: "\u25CF"
                     selectionColor: root.accent
                     selectByMouse: true
                     activeFocusOnPress: true
@@ -354,7 +416,7 @@ Rectangle {
 
                 Text {
                     anchors.centerIn: parent
-                    text: root.loggingIn ? "Signing in…" : "Sign in"
+                    text: root.loggingIn ? "Signing in\u2026" : "Sign in"
                     color: "#08090A"
                     font.family: "Noto Sans"
                     font.pixelSize: 13
@@ -382,67 +444,31 @@ Rectangle {
                 color: "#23272C"
             }
 
-            Item {
-                width: parent.width
-                height: 32
-
-                Text {
-                    anchors.left: parent.left
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: "SESSION"
-                    color: "#68727C"
-                    font.family: "Noto Sans"
-                    font.pixelSize: 9
-                    font.letterSpacing: 2
-                }
-
-                Row {
-                    anchors.right: parent.right
-                    anchors.verticalCenter: parent.verticalCenter
-                    spacing: 8
-
-                    ComboBox {
-                        id: sessionCombo
-                        width: 148
-                        height: 32
-                        model: sessionModel
-                        index: sessionModel.lastIndex >= 0 ? sessionModel.lastIndex : 0
-                        color: "#0B0C0E"
-                        borderColor: "#2C3137"
-                        focusColor: root.accent
-                        hoverColor: root.accent
-                        textColor: "#D7DEE6"
-                        menuColor: "#141518"
-                        arrowColor: "#98A3AE"
-                        arrowIcon: Qt.resolvedUrl("arrow-down.svg")
-                        font.family: "Noto Sans"
-                        font.pixelSize: 11
-                        KeyNavigation.tab: layoutBox
-                    }
-
-                    LayoutBox {
-                        id: layoutBox
-                        width: 84
-                        height: 32
-                        color: "#0B0C0E"
-                        borderColor: "#2C3137"
-                        focusColor: root.accent
-                        hoverColor: root.accent
-                        textColor: "#D7DEE6"
-                        menuColor: "#141518"
-                        arrowColor: "#98A3AE"
-                        arrowIcon: Qt.resolvedUrl("arrow-down.svg")
-                        font.family: "Noto Sans"
-                        font.pixelSize: 11
-                        visible: keyboard.enabled && keyboard.layouts.length > 0
-                        KeyNavigation.tab: rebootButton
-                    }
-                }
-            }
-
+            // One quiet line: the session on the left, power on the right.
             Item {
                 width: parent.width
                 height: 30
+
+                ComboBox {
+                    id: sessionCombo
+                    anchors.left: parent.left
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: Math.min(150, parent.width - 180)
+                    height: 30
+                    model: sessionModel
+                    index: sessionModel.lastIndex >= 0 ? sessionModel.lastIndex : 0
+                    color: "#0B0C0E"
+                    borderColor: "#262B31"
+                    focusColor: root.accent
+                    hoverColor: root.accent
+                    textColor: "#B9C2CC"
+                    menuColor: "#141518"
+                    arrowColor: "#7F8A95"
+                    arrowIcon: Qt.resolvedUrl("arrow-down.svg")
+                    font.family: "Noto Sans"
+                    font.pixelSize: 11
+                    KeyNavigation.tab: rebootButton
+                }
 
                 Row {
                     anchors.right: parent.right
@@ -451,7 +477,7 @@ Rectangle {
 
                     Rectangle {
                         id: rebootButton
-                        width: 84
+                        width: 80
                         height: 30
                         radius: 7
                         color: rebootMouse.containsMouse ? "#1C1F24" : "#121316"
@@ -481,7 +507,7 @@ Rectangle {
 
                     Rectangle {
                         id: shutdownButton
-                        width: 84
+                        width: 80
                         height: 30
                         radius: 7
                         color: shutdownMouse.containsMouse ? "#1C1F24" : "#121316"
@@ -517,7 +543,7 @@ Rectangle {
         anchors.left: parent.left
         anchors.bottom: parent.bottom
         anchors.margins: 52
-        text: "WOLF 1.0.1 · DEBIAN 13 · KDE PLASMA 6"
+        text: "WOLF 1.0.1 \u00B7 DEBIAN 13 \u00B7 KDE PLASMA 6"
         color: "#5F6973"
         font.family: "Noto Sans"
         font.pixelSize: 10
@@ -533,6 +559,11 @@ Rectangle {
         font.family: "Noto Sans"
         font.pixelSize: 11
         visible: text.length > 0
+    }
+
+    Connections {
+        target: userModel
+        function onCountChanged() { root.pickUser() }
     }
 
     Connections {
@@ -580,6 +611,9 @@ Rectangle {
     Component.onCompleted: {
         intro.start()
         root.pickUser()
-        passwordInput.forceActiveFocus()
+        if (root.manualAccount)
+            userInput.forceActiveFocus()
+        else
+            passwordInput.forceActiveFocus()
     }
 }

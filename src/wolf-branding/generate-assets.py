@@ -426,7 +426,8 @@ def write_look_and_feel(dark_wp, light_wp):
     dark_wp.resize((1080, 608), Image.LANCZOS).save(lf / "previews/preview.png")
     light_wp.resize((1080, 608), Image.LANCZOS).save(lf / "previews/preview-light.png")
     render_mark(560, BLACK).save(lf / "splash/images/logo.png")
-    ring_paths(lf / "splash/images", size=720)
+    for stale in (lf / "splash/images").glob("ring-*.png"):
+        stale.unlink()
 
 
 def write_sddm():
@@ -448,7 +449,8 @@ def write_sddm():
     body.putalpha(Image.composite(body.getchannel("A"), Image.new("L", (256, 256), 0), mask))
     avatar.alpha_composite(body)
     avatar.save(sddm / "avatar.png")
-    ring_paths(sddm, size=720)
+    for stale in sddm.glob("ring-*.png"):
+        stale.unlink()
 
 
 def wordmark_image(w=960, h=180, colour=BLACK):
@@ -462,14 +464,17 @@ def wordmark_image(w=960, h=180, colour=BLACK):
 
 
 def write_plymouth(contours):
+    # The splash is one static mark: no frame sequences, no per-boot scaling
+    # of dozens of bitmaps. That keeps the first visible frame instant and the
+    # logo sharp at every resolution.
     ply = IN / "plymouth/themes/wolf"
     ply.mkdir(parents=True, exist_ok=True)
+    for stale in list(ply.glob("draw-*.png")) + list(ply.glob("ring-*.png")):
+        stale.unlink()
     paper((1920, 1080), WHITE).save(ply / "bg.png")
+    render_mark(512, BLACK).save(ply / "mark.png")
     render_mark(512, BLACK).save(ply / "logo.png")
-    render_mark(256, BLACK).save(ply / "mark-white.png")
-    write_boot_frames(ply, contours, frames=48, size=640, fill=BLACK)
     wordmark_image(colour=BLACK).save(ply / "wordmark.png")
-    ring_paths(ply, size=512)
 
 
 def write_grub():
