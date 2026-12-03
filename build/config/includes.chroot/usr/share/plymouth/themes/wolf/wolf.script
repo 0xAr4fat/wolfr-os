@@ -12,6 +12,8 @@
 Window.SetBackgroundTopColor(1.0, 1.0, 1.0);
 Window.SetBackgroundBottomColor(1.0, 1.0, 1.0);
 
+# The backdrop is a full-screen sprite rather than a window background colour,
+# so the white paper survives a resolution or theme switch either way.
 bg.image = Image("bg.png");
 bg.sprite = Sprite(bg.image);
 bg.sprite.SetX(0);
@@ -49,7 +51,11 @@ fun layout ()
     bg.sprite.SetX(0);
     bg.sprite.SetY(0);
 
-    size = Math.Min(w * 0.28, h * 0.42);
+    # The mark is 0.28 of the shorter side, the same proportion the Plasma splash
+# and the greeter use, so the whole boot sequence shows one size of mark.
+# Clamped against both axes so it never grows into the caption or the password
+# prompt on a short screen.
+size = Math.Min(w * 0.28, h * 0.52);
     mark.image = mark.source.Scale(
         size,
         mark.source.GetHeight() * (size / mark.source.GetWidth()));

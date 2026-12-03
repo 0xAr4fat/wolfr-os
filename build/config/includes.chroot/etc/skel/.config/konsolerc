@@ -10,3 +10,9 @@ ThumbnailerHidePreview=false
 MenuBar=Disabled
 ShowStatusBar=false
 ToolBarsMovable=Disabled
+
+[WindowTitle]
+AppTitleEnabled=true
+ShowAppName=true
+ShowPath=true
+ShowUserHost=false

@@ -2,7 +2,7 @@
 Type=Application
 Name=Terminal
 GenericName=Terminal Emulator
-Exec=konsole --profile WOLF
+Exec=konsole --profile WOLF --hide-menubar --hide-tabbar
 Icon=wolf-terminal
 Terminal=false
 Categories=System;TerminalEmulator;Utility;
