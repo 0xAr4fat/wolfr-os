@@ -391,11 +391,6 @@ def write_boot_frames(outdir, contours, frames=48, size=720, fill=BLACK):
     return w, h
 
 
-def write_contour_json(path, contours):
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps({"width": ART_W, "height": ART_H, "contours": contours},
-                               separators=(",", ":")), encoding="utf-8")
-
 
 def ring_polygon(size=720, radius=0.40, segments=180):
     """Rotating ring outline used by the splash, lock screen and boot."""
@@ -725,9 +720,6 @@ def main():
 
     write_roaring_ui()
     write_user_face()
-
-    splash = IN / "plasma/look-and-feel/org.wolf.desktop/contents/splash"
-    write_contour_json(splash / "wolf-path.json", contours)
 
     fh = IN / "wolf/firefox-home"
     if fh.is_dir():
