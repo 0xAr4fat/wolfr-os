@@ -26,8 +26,10 @@ done
 echo 'wolf:live' | chpasswd
 
 # Unlock the account for SDDM and keep the password from expiring.
+# The last-change day must be today: a value of 0 tells PAM the password
+# must be changed before it can be used, which the greeter cannot do.
 passwd -u wolf >/dev/null 2>&1 || true
-chage -d 0 wolf >/dev/null 2>&1 || true
+chage -d "$(date +%Y-%m-%d)" wolf >/dev/null 2>&1 || true
 chage -M 99999 wolf >/dev/null 2>&1 || true
 
 # A deterministic home so the first login is instant on slow USB media.
