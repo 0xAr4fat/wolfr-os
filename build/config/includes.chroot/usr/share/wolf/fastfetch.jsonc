@@ -4,11 +4,12 @@
     "type": "file",
     "source": "/usr/share/wolf/fastfetch/wolf.txt",
     "color": { "1": "white" },
-    "padding": { "top": 1, "left": 2, "right": 3 }
+    "padding": { "top": 1, "left": 3, "right": 4 }
   },
   "display": {
     "separator": "  ",
-    "color": { "keys": "white" }
+    "color": { "keys": "white" },
+    "key": { "width": 10 }
   },
   "modules": [
     "title",

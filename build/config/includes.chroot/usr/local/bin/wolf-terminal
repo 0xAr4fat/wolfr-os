@@ -1,2 +1,9 @@
 #!/bin/bash
+# WOLF terminal 1.0.1 - Konsole, the matte WOLF profile, nothing else on screen.
+# The profile is shipped in /usr/share/konsole so first run never depends on
+# ~/.local/share having been seeded yet.
+set -e
+if [ -d /usr/share/konsole ]; then
+    export KDEDIRS="/usr/share:${KDEDIRS:-}"
+fi
 exec konsole --profile WOLF "$@"

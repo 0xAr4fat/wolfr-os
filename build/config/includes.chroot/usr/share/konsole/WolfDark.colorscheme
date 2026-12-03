@@ -1,74 +1,90 @@
+[General]
+Blur=false
+ColorRandomization=false
+Description=WOLF Dark
+Opacity=1
+Wallpaper=
+
 [Background]
-Color=11,11,12
+Color=10,10,11
 
 [BackgroundFaint]
-Color=16,16,18
+Color=14,14,16
 
 [BackgroundIntense]
-Color=24,25,28
+Color=22,23,26
+
+[Foreground]
+Color=242,244,247
+
+[ForegroundFaint]
+Color=120,127,136
+
+[ForegroundIntense]
+Color=255,255,255
 
 [Color0]
-Color=72,76,82
+Color=64,68,74
 
 [Color0Faint]
-Color=72,76,82
+Color=64,68,74
 
 [Color0Intense]
 Color=138,144,152
 
 [Color1]
-Color=224,108,117
+Color=220,104,112
 
 [Color1Faint]
-Color=224,108,117
+Color=220,104,112
 
 [Color1Intense]
-Color=243,139,148
+Color=240,130,138
 
 [Color2]
-Color=143,166,160
+Color=138,164,158
 
 [Color2Faint]
-Color=143,166,160
+Color=138,164,158
 
 [Color2Intense]
-Color=166,190,184
+Color=162,188,182
 
 [Color3]
-Color=227,166,75
+Color=224,164,74
 
 [Color3Faint]
-Color=227,166,75
+Color=224,164,74
 
 [Color3Intense]
-Color=240,190,120
+Color=240,188,116
 
 [Color4]
-Color=122,158,190
+Color=118,154,188
 
 [Color4Faint]
-Color=122,158,190
+Color=118,154,188
 
 [Color4Intense]
-Color=154,186,214
+Color=150,184,212
 
 [Color5]
-Color=176,157,196
+Color=172,154,192
 
 [Color5Faint]
-Color=176,157,196
+Color=172,154,192
 
 [Color5Intense]
-Color=198,182,214
+Color=196,180,214
 
 [Color6]
-Color=140,175,184
+Color=136,172,182
 
 [Color6Faint]
-Color=140,175,184
+Color=136,172,182
 
 [Color6Intense]
-Color=170,200,208
+Color=166,198,206
 
 [Color7]
 Color=185,194,204
@@ -78,18 +94,3 @@ Color=185,194,204
 
 [Color7Intense]
 Color=244,246,248
-
-[Foreground]
-Color=244,246,248
-
-[ForegroundFaint]
-Color=138,145,152
-
-[ForegroundIntense]
-Color=255,255,255
-
-[General]
-Blur=false
-ColorRandomization=false
-Description=WOLF Dark
-Opacity=1

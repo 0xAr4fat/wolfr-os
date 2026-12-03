@@ -1,14 +1,12 @@
 [Desktop Entry]
-Version=1.0.1
 Type=Application
-Name=WOLF Terminal
-GenericName=Terminal
-Comment=Command line with WOLF defaults
+Name=Terminal
+GenericName=Terminal Emulator
 Exec=konsole --profile WOLF
-TryExec=konsole
 Icon=wolf-terminal
 Terminal=false
 Categories=System;TerminalEmulator;Utility;
-Keywords=terminal;console;shell;command;wolf;
+Keywords=shell;prompt;command;commandline;cmd;konsol;
 StartupNotify=true
 StartupWMClass=konsole
+Comment=WOLF terminal

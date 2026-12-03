@@ -3,19 +3,20 @@ title-text: ""
 desktop-image: "bg.png"
 desktop-color: "#FFFFFF"
 
-# The exported mark is a tight box of 0.97:1, so at 1920x1080 a 12%
-# wide box must be 22% tall. A box of another ratio stretches the mark.
+# Bands never touch: the mark owns the top of the screen, the wordmark and
+# version sit underneath it, and the menu starts well below both. The mark is
+# a 0.97:1 crop, so a 9% wide box must be 16.5% tall at 1920x1080.
 + image {
-    left = 44%
-    top = 6%
-    width = 12%
-    height = 22%
+    left = 45.5%
+    top = 6.5%
+    width = 9%
+    height = 16.5%
     file = "logo.png"
 }
 
 + label {
     left = 0
-    top = 24%
+    top = 24.5%
     width = 100%
     align = "center"
     text = "WOLF 1.0.1"
@@ -23,13 +24,23 @@ desktop-color: "#FFFFFF"
     font = "Unifont Regular 16"
 }
 
++ label {
+    left = 0
+    top = 27.6%
+    width = 100%
+    align = "center"
+    text = "Debian 13  -  KDE Plasma 6  -  Live"
+    color = "#6B6B6B"
+    font = "Unifont Regular 16"
+}
+
 # Unselected entries are grey, the current entry is solid black and bold,
 # so the selection is always obvious even without highlight pixmaps.
 + boot_menu {
     left = 20%
-    top = 33%
+    top = 34%
     width = 60%
-    height = 46%
+    height = 38%
     item_color = "#9A9A9A"
     item_font = "Unifont Regular 16"
     selected_item_font = "Unifont Regular 16"
@@ -37,15 +48,22 @@ desktop-color: "#FFFFFF"
     item_height = 38
     item_padding = 8
     item_spacing = 4
-    item_icon_space = 0
-    scrollbar = true
-    scrollbar_width = 3
+}
+
++ label {
+    left = 0
+    top = 76%
+    width = 100%
+    align = "center"
+    text = "Live test: nothing is installed until you launch Install WOLF"
+    color = "#7A7A7A"
+    font = "Unifont Regular 16"
 }
 
 + progress_bar {
     id = "__timeout__"
     left = 20%
-    top = 86%
+    top = 84%
     width = 60%
     height = 10
     text_color = "#FFFFFF"

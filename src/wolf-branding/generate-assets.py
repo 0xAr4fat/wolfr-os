@@ -19,7 +19,8 @@ import potrace
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 ROOT = Path(__file__).resolve().parents[2]
-IN = ROOT / "build/config/includes.chroot/usr/share"
+CHROOT = ROOT / "build/config/includes.chroot"
+IN = CHROOT / "usr/share"
 ICO = IN / "icons"
 BOOT = ROOT / "build/config/bootloaders"
 
@@ -162,6 +163,55 @@ def wallpaper(dark=True, with_text=True, size=(1920, 1080)):
     d.rectangle((x, ly, x + lw, ly + 2), fill=text_col)
     draw_tracked(d, (x, ly + int(h * 0.020)), "VERSION " + VERSION, f_ver, text_col, int(h * 0.004))
     return img.convert("RGB")
+
+
+def word_only(width, height, colour=WHITE):
+    """The WOLF wordmark alone: the animated wallpaper stacks its own rule."""
+    img = Image.new("RGBA", (width, height), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    f_word = font(int(height * 0.62), "Regular")
+    tw = tracked_width(d, "WOLF", f_word, int(height * 0.14))
+    draw_tracked(d, ((width - tw) / 2, 0), "WOLF", f_word, colour, int(height * 0.14))
+    return img
+
+
+def backdrop_image(size=(1920, 1080)):
+    """Black paint with a soft centre lift. No mark: the mark is drawn live."""
+    w, h = size
+    img = Image.new("RGB", (w, h), BLACK)
+    px = img.load()
+    cx, cy = w / 2.0, h * 0.48
+    far = math.hypot(w / 2.0, h / 2.0)
+    for y in range(h):
+        for x in range(w):
+            t = min(1.0, math.hypot(x - cx, y - cy) / far)
+            v = int(round(9 * (1.0 - t) ** 2.4))
+            px[x, y] = (v, v, v + 1)
+    return img
+
+
+def sheen_image(w=1200, h=1000):
+    """A soft white band the animated wallpaper slides across the screen."""
+    column = Image.new("L", (w, 1))
+    for x in range(w):
+        t = x / float(w - 1)
+        column.putpixel((x, 0), int(round(255 * math.exp(-((t - 0.5) ** 2) / (2 * 0.16 ** 2)))))
+    alpha = column.resize((w, h), Image.BILINEAR)
+    img = Image.new("RGBA", (w, h), WHITE + (255,))
+    img.putalpha(alpha)
+    return img
+
+
+def write_roaring_ui():
+    """Frames the Plasma wallpaper animates over: mark, wordmark, sheen."""
+    qml = IN / "plasma/wallpapers/org.wolf.roaring/contents/ui/images"
+    qml.mkdir(parents=True, exist_ok=True)
+    for stale in list(qml.glob("*.png")) + list(qml.glob("wolf-path.json")):
+        stale.unlink()
+    render_mark(1300, WHITE).save(qml / "mark.png")
+    word_only(900, 220, WHITE).save(qml / "wordmark.png")
+    backdrop_image().save(qml / "backdrop.png")
+    sheen_image().save(qml / "sheen.png")
 
 
 def paint_canvas(size, paint, mark_rgb, scale=0.82):
@@ -426,7 +476,11 @@ def write_look_and_feel(dark_wp, light_wp):
     dark_wp.resize((1080, 608), Image.LANCZOS).save(lf / "previews/preview.png")
     light_wp.resize((1080, 608), Image.LANCZOS).save(lf / "previews/preview-light.png")
     render_mark(560, BLACK).save(lf / "splash/images/logo.png")
-    for stale in (lf / "splash/images").glob("ring-*.png"):
+    # The splash draws its mark straight from these bitmaps: a Canvas sweep is
+    # the only thing that ever left the boot splash blank.
+    render_mark(460, BLACK).save(lf / "splash/images/mark.png")
+    word_only(420, 110, BLACK).save(lf / "splash/images/wordmark.png")
+    for stale in list((lf / "splash/images").glob("ring-*.png")) + list((lf / "splash/images").glob("*.json")):
         stale.unlink()
 
 
@@ -590,6 +644,40 @@ def write_icons():
     for name in ("folder.svg", "folder-open.svg", "user-home.svg", "inode-directory.svg"):
         (places / name).write_text(folder_icon_svg(open_folder=(name == "folder-open.svg")), encoding="utf-8")
 
+    # Menu and panel art. The top bar's menu button is the WOLF tile that
+    # every other surface installs as its icon theme, so the menu, the task bar
+    # and the launcher all show exactly one WOLF mark.
+    (apps / "wolf-menu.svg").write_text(menu_icon_svg(), encoding="utf-8")
+    (apps / "wolf-mark.svg").write_text(icon_svg(mark_group(0, 0, 512, 384, "#FFFFFF")), encoding="utf-8")
+
+
+
+
+
+def write_user_face():
+    """The account avatar the greeter, Kickoff and every user list pick up.
+
+    Breeze reads ~/.face (and ~/.face.icon) from the home directory, and
+    AccountsService reads /var/lib/AccountsService/icons/<user>; both are
+    written for the live user and shipped in /etc/skel for new accounts.
+    The face is the WOLF mark cut from logo/wolf-os.svg on black paint."""
+    face = render_mark(480, WHITE)
+    side = 512
+    img = Image.new("RGBA", (side, side), BLACK + (255,))
+    img.alpha_composite(face, ((side - face.width) // 2, (side - face.height) // 2))
+    rgb = img.convert("RGB")
+
+    for rel in ("etc/skel", "home/wolf"):
+        home = CHROOT / rel
+        home.mkdir(parents=True, exist_ok=True)
+        rgb.save(home / ".face", "PNG")
+        rgb.save(home / ".face.icon", "PNG")
+    icons = CHROOT / "var/lib/AccountsService/icons"
+    icons.mkdir(parents=True, exist_ok=True)
+    rgb.save(icons / "wolf", "PNG")
+    # gemini: the greeter's account list loads this straight from the theme
+    rgb.save(ICO / "Wolf/avatar.png", "PNG")
+
 
 def write_fastfetch():
     """Block art of the same wolf: white ink on the black terminal."""
@@ -635,11 +723,8 @@ def main():
     write_fastfetch()
     write_branding_sources()
 
-    qml = IN / "plasma/wallpapers/org.wolf.roaring/contents/ui/images"
-    qml.mkdir(parents=True, exist_ok=True)
-    paint_canvas((1920, 1080), BLACK, WHITE, 0.62).save(qml / "backdrop.png")
-    render_mark(760, WHITE).save(qml / "wolf.png")
-    write_contour_json(qml / "wolf-path.json", contours)
+    write_roaring_ui()
+    write_user_face()
 
     splash = IN / "plasma/look-and-feel/org.wolf.desktop/contents/splash"
     write_contour_json(splash / "wolf-path.json", contours)

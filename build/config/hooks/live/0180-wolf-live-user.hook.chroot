@@ -37,4 +37,26 @@ install -d -m 0755 -o wolf -g wolf /home/wolf
 if [ -d /etc/skel ]; then
     cp -a /etc/skel/. /home/wolf/ 2>/dev/null || true
 fi
+
+# The WOLF avatar. Different parts of the desktop read different sources:
+# ~/.face and ~/.face.icon (Breeze, Kickoff, the user card, the greeter via
+# AccountsService), so the live user gets both and a greeter icon.
+for face in /etc/skel/.face /etc/skel/.face.icon; do
+    if [ -f "$face" ]; then
+        install -m 0644 -o wolf -g wolf "$face" "/home/wolf/$(basename "$face")"
+    fi
+done
 chown -R wolf:wolf /home/wolf
+
+install -d -m 0755 /var/lib/AccountsService/icons /var/lib/AccountsService/users
+if [ -f /etc/skel/.face ]; then
+    install -m 0644 /etc/skel/.face /var/lib/AccountsService/icons/wolf
+fi
+if [ -f /var/lib/AccountsService/icons/wolf ]; then
+    cat > /var/lib/AccountsService/users/wolf <<'EOF'
+[User]
+Icon=/var/lib/AccountsService/icons/wolf
+SystemAccount=false
+EOF
+    chmod 0644 /var/lib/AccountsService/users/wolf
+fi

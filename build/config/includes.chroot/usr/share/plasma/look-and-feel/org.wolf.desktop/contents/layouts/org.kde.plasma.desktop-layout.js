@@ -1,11 +1,25 @@
 // WOLF 1.0.1 default Plasma layout.
-// GNOME-inspired: slim top bar + floating bottom dock + animated WOLF wallpaper.
-// Safe to re-run: it only rebuilds panels when fewer than two exist.
+// GNOME-inspired: slim top bar with a WOLF menu, floating bottom dock, and the
+// animated WOLF wallpaper on every desktop and activity.
+//
+// This file runs when the look and feel is applied. It is cheap and safe to
+// run again: the bottom panel's task manager carries a launcher list only the
+// WOLF layout writes, so its presence tells the script the layout is done.
 
-if (panels().length < 2) {
-    var old = panels();
+function wolfLayoutIsPresent() {
+    var ps = panelIds();
+    for (var i = 0; i < ps.length; i++) {
+        if (panelById(ps[i]).widgetIds("org.kde.plasma.icontasks").length > 0) {
+            return true;
+        }
+    }
+    return false;
+}
+
+if (!wolfLayoutIsPresent()) {
+    var old = panelIds();
     for (var p = 0; p < old.length; p++) {
-        old[p].remove();
+        panelById(old[p]).remove();
     }
 
     var topBar = new Panel;
@@ -16,10 +30,13 @@ if (panels().length < 2) {
     topBar.hiding = "none";
     topBar.floating = false;
 
+    // The WOLF mark is the menu button: compact = true draws the applet icon
+    // alone, full size, instead of a small icon with an "Applications" caption.
     var launcher = topBar.addWidget("org.kde.plasma.kickoff");
-    launcher.currentConfigGroup = ["General"];
+    launcher.currentConfigGroup = Array("General");
     launcher.writeConfig("icon", "wolf-os");
-    launcher.writeConfig("compact", false);
+    launcher.writeConfig("compact", true);
+    launcher.writeConfig("useCustomButtonImage", false);
 
     topBar.addWidget("org.kde.plasma.appmenu");
     topBar.addWidget("org.kde.plasma.systemtray");
@@ -36,13 +53,14 @@ if (panels().length < 2) {
     dock.floating = true;
 
     var tasks = dock.addWidget("org.kde.plasma.icontasks");
-    tasks.currentConfigGroup = ["General"];
+    tasks.currentConfigGroup = Array("General");
     tasks.writeConfig("launchers", [
         "preferred://filemanager",
         "applications:wolf-terminal.desktop",
         "applications:firefox-esr.desktop",
-        "applications:org.kde.systemsettings.desktop",
-        "applications:wolf-settings.desktop"
+        "applications:wolf-files.desktop",
+        "applications:wolf-settings.desktop",
+        "applications:org.kde.systemsettings.desktop"
     ]);
     tasks.writeConfig("groupingStrategy", 0);
     tasks.writeConfig("separateLaunchers", true);
@@ -51,11 +69,18 @@ if (panels().length < 2) {
     tasks.writeConfig("wheelEnabled", true);
 }
 
-// Animated WOLF wallpaper on every desktop / activity.
-var ds = desktops();
+// Animated WOLF wallpaper on every desktop and activity, each time the look
+// and feel is applied - not only on first login. desktopsForActivity() is the
+// call Plasma's own layout scripts use; the try keeps a broken plugin from
+// stopping the rest of the layout from being applied.
+var ds = desktopsForActivity(currentActivity());
 for (var i = 0; i < ds.length; i++) {
     var d = ds[i];
-    d.wallpaperPlugin = "org.wolf.roaring";
-    d.currentConfigGroup = Array("Wallpaper", "org.wolf.roaring", "General");
-    d.writeConfig("FillMode", 2);
+    try {
+        d.wallpaperPlugin = "org.wolf.roaring";
+        d.currentConfigGroup = Array("Wallpaper", "org.wolf.roaring", "General");
+        d.writeConfig("FillMode", 2);
+    } catch (e) {
+        print("WOLF wallpaper not applied: " + e);
+    }
 }

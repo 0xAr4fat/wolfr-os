@@ -102,10 +102,37 @@ fi
 chmod 0644 /etc/xdg/kdeglobals
 
 # Skel defaults are what every new account gets (live user + installer user).
-for f in /etc/skel/.config/kdeglobals /etc/skel/.config/konsolerc; do
+for f in /etc/skel/.config/kdeglobals /etc/skel/.config/konsolerc /etc/skel/.face /etc/skel/.face.icon; do
     [ -f "$f" ] && chmod 0644 "$f"
 done
 find /etc/skel -type d -exec chmod 0755 {} + 2>/dev/null || true
+
+# The live account's avatar: the same WOLF mark the greeter and the desktop
+# user card read. Written here as well as by the live-user hook so the file is
+# correct whenever the desktop reads it, system settings cannot pick a
+# different one, and Calamares' accounts module has an icon to fall back to.
+if id wolf >/dev/null 2>&1 && [ -f /etc/skel/.face ]; then
+    install -m 0644 -o wolf -g wolf /etc/skel/.face /home/wolf/.face
+    install -m 0644 -o wolf -g wolf /etc/skel/.face.icon /home/wolf/.face.icon
+fi
+if [ -f /etc/skel/.face ]; then
+    install -d -m 0755 /var/lib/AccountsService/icons /var/lib/AccountsService/users
+    install -m 0644 /etc/skel/.face /var/lib/AccountsService/icons/wolf
+    if [ ! -f /var/lib/AccountsService/users/wolf ]; then
+        printf '[User]\nIcon=/var/lib/AccountsService/icons/wolf\nSystemAccount=false\n' \
+            > /var/lib/AccountsService/users/wolf
+        chmod 0644 /var/lib/AccountsService/users/wolf
+    fi
+fi
+
+# Icon caches: the WOLF icon theme and the hicolor fallbacks ship in
+# includes.chroot, and without a fresh cache the panel tray can fall back to
+# theme-less placeholders on first boot.
+if [ -x /usr/bin/gtk-update-icon-cache ]; then
+    gtk-update-icon-cache -f -t -q /usr/share/icons/Wolf 2>/dev/null || true
+    gtk-update-icon-cache -f -t -q /usr/share/icons/hicolor 2>/dev/null || true
+fi
+command -v kbuildsycoca6 >/dev/null 2>&1 && kbuildsycoca6 >/dev/null 2>&1 || true
 
 # SSH-less, password-gated polkit tweaks are applied elsewhere; keep the
 # exploited setuid surface visible in the boot log.

@@ -8,3 +8,5 @@ ThumbnailerHidePreview=false
 
 [MainWindow]
 MenuBar=Disabled
+ShowStatusBar=false
+ToolBarsMovable=Disabled
