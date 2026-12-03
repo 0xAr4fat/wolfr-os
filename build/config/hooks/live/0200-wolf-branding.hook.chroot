@@ -30,16 +30,24 @@ done
 # greeter or wallpaper falls back to a blank screen at boot.
 missing=""
 for f in \
-    /usr/share/plymouth/themes/wolf/wolf.plymouth \
-    /usr/share/plymouth/themes/wolf/mark.png \
-/usr/share/plymouth/themes/wolf/wordmark.png \
-/usr/share/plymouth/themes/wolf/bg.png \
-    /usr/share/plasma/look-and-feel/org.wolf.desktop/contents/splash/wolf-path.json \
-    /usr/share/plasma/look-and-feel/org.wolf.desktop/contents/splash/Splash.qml \
-    /usr/share/plasma/wallpapers/org.wolf.roaring/contents/ui/main.qml \
-    /usr/share/plasma/wallpapers/org.wolf.roaring/contents/ui/images/wolf-path.json \
-    /usr/share/sddm/themes/wolf/Main.qml \
-    /usr/share/grub/themes/wolf/theme.txt ; do
+ /usr/share/plymouth/themes/wolf/wolf.plymouth \
+ /usr/share/plymouth/themes/wolf/wolf.script \
+ /usr/share/plymouth/themes/wolf/mark.png \
+ /usr/share/plymouth/themes/wolf/wordmark.png \
+ /usr/share/plymouth/themes/wolf/bg.png \
+ /usr/share/plasma/look-and-feel/org.wolf.desktop/contents/splash/Splash.qml \
+ /usr/share/plasma/look-and-feel/org.wolf.desktop/contents/splash/images/mark.png \
+ /usr/share/plasma/look-and-feel/org.wolf.desktop/contents/splash/images/wordmark.png \
+ /usr/share/plasma/wallpapers/org.wolf.roaring/contents/ui/main.qml \
+ /usr/share/plasma/wallpapers/org.wolf.roaring/contents/ui/images/mark.png \
+ /usr/share/plasma/wallpapers/org.wolf.roaring/contents/ui/images/wordmark.png \
+ /usr/share/plasma/wallpapers/org.wolf.roaring/contents/ui/images/backdrop.png \
+ /usr/share/plasma/wallpapers/org.wolf.roaring/contents/ui/images/sheen.png \
+ /usr/share/sddm/themes/wolf/Main.qml \
+ /usr/share/sddm/themes/wolf/avatar.png \
+ /usr/share/grub/themes/wolf/theme.txt \
+ /usr/share/grub/themes/wolf/logo.png \
+ /usr/share/icons/Wolf/scalable/apps/wolf-os.svg ; do
     [ -e "$f" ] || missing="$missing $f"
 done
 if [ -n "$missing" ]; then
