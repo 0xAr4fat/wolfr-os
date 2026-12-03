@@ -307,17 +307,38 @@ Rectangle {
                 onClicked: root.doLogin()
             }
 
+            // One session, stated rather than asked: a drop-down for a single
+            // entry is chrome. With more than one session installed it becomes
+            // a real selector.
             Row {
                 width: parent.width
-                spacing: 10
+                spacing: 8
+
+                Text {
+                    text: "Session"
+                    color: "#6F7883"
+                    font.family: "Noto Sans"
+                    font.pixelSize: 11
+                    anchors.verticalCenter: parent.verticalCenter
+                }
 
                 ComboBox {
                     id: sessionSelector
-                    width: parent.width
-                    height: 34
+                    width: parent.width - 62
+                    height: 30
+                    visible: sessionModel.count > 1
                     model: sessionModel
                     index: sessionModel.lastIndex >= 0 ? sessionModel.lastIndex : 0
-                    font.pixelSize: 12
+                    font.pixelSize: 11
+                }
+
+                Text {
+                    visible: sessionModel.count <= 1
+                    text: "KDE Plasma 6"
+                    color: "#B9C2CC"
+                    font.family: "Noto Sans"
+                    font.pixelSize: 11
+                    anchors.verticalCenter: parent.verticalCenter
                 }
             }
         }
